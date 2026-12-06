@@ -65,10 +65,10 @@ jobs:
       - name: Bundle the default SoundFont
         run: |
           set -eu
+          rm -rf wasm_demo/web/fonts
           mkdir -p wasm_demo/web/fonts
-          rm -f wasm_demo/web/fonts/FluidR3_GM.sf2
-          cp fonts/FluidR3_GM.sf2 wasm_demo/web/fonts/FluidR3_GM.sf2
-          cp fonts/FluidR3_GM-COPYING wasm_demo/web/fonts/FluidR3_GM-COPYING
+          cp -a fonts/FluidR3_GM.sf2 wasm_demo/web/fonts/FluidR3_GM.sf2
+          cp -a fonts/FluidR3_GM-COPYING wasm_demo/web/fonts/FluidR3_GM-COPYING
           python3 -c 'from pathlib import Path; b=Path("wasm_demo/web/fonts/FluidR3_GM.sf2").read_bytes()[:12]; assert b[:4]==b"RIFF" and b[8:12]==b"sfbk", b'
 
       - name: Check the page
