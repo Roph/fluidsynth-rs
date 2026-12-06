@@ -1,0 +1,10 @@
+/target
+/wasm_demo/web/pkg
+/data
+/fonts
+/vendor/fluidsynth/
+
+# Generated renders. Reference WAVs used by tests stay tracked.
+*.wav
+!tests/reference/
+!tests/reference/*.wav

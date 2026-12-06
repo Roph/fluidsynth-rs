@@ -1,0 +1,22 @@
+[package]
+name = "fluidsynth-rs"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Real-time SoundFont 2 synthesizer written in Rust"
+readme = "README.md"
+categories = ["multimedia::audio"]
+keywords = ["midi", "soundfont", "synthesizer", "audio"]
+
+[[example]]
+name = "render_chord"
+
+[[example]]
+name = "render_midi"
+
+[[bin]]
+name = "performance"
+path = "performance/main.rs"
+
+[dependencies]
+lewton = "0.10"
