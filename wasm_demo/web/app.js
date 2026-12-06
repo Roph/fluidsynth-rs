@@ -10,7 +10,14 @@ const CHANNEL_COLORS = [
   "#6a9bc3", "#7e8cc4", "#b07cbc", "#d48a9a",
 ];
 
+const HOSTED_FONT = {
+  label: "Fluid R3 GM",
+  fileName: "FluidR3_GM.sf2",
+  url: "fonts/FluidR3_GM.sf2",
+};
+
 const sf2Input = document.querySelector("#sf2");
+const sf2Choice = document.querySelector("#sf2-choice");
 const midiInput = document.querySelector("#midi");
 const sf2Name = document.querySelector("#sf2-name");
 const midiName = document.querySelector("#midi-name");
@@ -21,7 +28,18 @@ const statusEl = document.querySelector("#status");
 const canvas = document.querySelector("#roll");
 const ctx2d = canvas.getContext("2d");
 
-let sf2File = null;
+const hostedPlaceholder = {
+  name: HOSTED_FONT.fileName,
+  size: 0,
+  lastModified: 0,
+  hosted: true,
+};
+
+let sf2File = hostedPlaceholder;
+let uploadedFile = null;
+let hostedFile = null;
+let hostedAbort = null;
+let fontChoice = "fluidr3";
 let midiFile = null;
 let audioCtx = null;
 let gain = null;
@@ -48,10 +66,36 @@ let dragging = false;
 let dragX = 0;
 let loadedKey = "";
 
-sf2Input.addEventListener("change", () => {
-  sf2File = sf2Input.files[0] || null;
-  sf2Name.textContent = sf2File ? sf2File.name : "Choose .sf2";
+sf2Choice.addEventListener("change", () => {
+  if (sf2Choice.value === "upload") {
+    sf2Input.click();
+    return;
+  }
+  if (sf2Choice.value !== "fluidr3") cancelHostedDownload();
+  fontChoice = sf2Choice.value;
+  applySoundFont();
   onFilesChanged();
+});
+
+sf2Input.addEventListener("change", () => {
+  const file = sf2Input.files[0] || null;
+  if (!file) {
+    sf2Choice.value = fontChoice;
+    return;
+  }
+  cancelHostedDownload();
+  uploadedFile = file;
+  const chosen = sf2Choice.querySelector('option[value="chosen"]');
+  chosen.hidden = false;
+  chosen.textContent = file.name;
+  sf2Choice.value = "chosen";
+  fontChoice = "chosen";
+  applySoundFont();
+  onFilesChanged();
+});
+
+sf2Input.addEventListener("cancel", () => {
+  sf2Choice.value = fontChoice;
 });
 
 midiInput.addEventListener("change", () => {
@@ -101,12 +145,32 @@ window.addEventListener("keydown", (event) => {
 window.addEventListener("resize", draw);
 requestAnimationFrame(frame);
 
+function soundFontLabel() {
+  if (fontChoice === "fluidr3") return HOSTED_FONT.label;
+  return sf2File ? sf2File.name : "Choose a file…";
+}
+
+function applySoundFont() {
+  if (fontChoice === "chosen" && uploadedFile) sf2File = uploadedFile;
+  else if (fontChoice === "fluidr3") sf2File = hostedFile || hostedPlaceholder;
+  else sf2File = null;
+  sf2Name.textContent = soundFontLabel();
+}
+
+function cancelHostedDownload() {
+  if (hostedAbort) {
+    hostedAbort.abort();
+    hostedAbort = null;
+  }
+}
+
 function onFilesChanged() {
   stopPlayback("");
   notes = [];
   scoreEnd = 0;
   loadedKey = "";
   viewOrigin = 0;
+  applySoundFont();
   if (!sf2File || !midiFile) {
     mode = "empty";
     playButton.disabled = true;
@@ -114,7 +178,7 @@ function onFilesChanged() {
       ? "Choose a SoundFont and a MIDI file."
       : !sf2File
         ? `MIDI: ${midiFile.name}. A SoundFont is still needed.`
-        : `SoundFont: ${sf2File.name}. A MIDI file is still needed.`;
+        : `SoundFont: ${soundFontLabel()}. A MIDI file is still needed.`;
     setStatus(missing);
     return;
   }
@@ -137,15 +201,60 @@ async function ensureAudio() {
   });
 }
 
+async function resolveSoundFont(generation) {
+  if (fontChoice !== "fluidr3") return sf2File;
+  if (hostedFile) return hostedFile;
+  cancelHostedDownload();
+  const controller = new AbortController();
+  hostedAbort = controller;
+  setStatus(`Downloading ${HOSTED_FONT.label}…`);
+  let response;
+  try {
+    response = await fetch(HOSTED_FONT.url, { signal: controller.signal });
+  } catch (err) {
+    if (controller.signal.aborted || generation !== loadGeneration) return null;
+    throw err;
+  }
+  if (generation !== loadGeneration) return null;
+  if (!response.ok) {
+    throw new Error(`Could not download ${HOSTED_FONT.label} (${response.status}). Choose a SoundFont file instead.`);
+  }
+  const total = Number(response.headers.get("content-length")) || 0;
+  const reader = response.body.getReader();
+  const chunks = [];
+  let received = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (generation !== loadGeneration) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+    received += value.byteLength;
+    if (total) {
+      const pct = Math.min(100, Math.round((received / total) * 100));
+      setStatus(`Downloading ${HOSTED_FONT.label}… ${pct}%`);
+    }
+  }
+  const file = new File(chunks, HOSTED_FONT.fileName, { type: "application/octet-stream" });
+  hostedFile = file;
+  hostedAbort = null;
+  return file;
+}
+
 async function beginLoad() {
   const generation = ++loadGeneration;
   mode = "loading";
   playButton.disabled = true;
   stopButton.disabled = true;
+  const font = await resolveSoundFont(generation);
+  if (!font || generation !== loadGeneration) return;
+  sf2File = font;
   const heavy = sf2File.size > 400 * 1024 * 1024
     ? " This bank is over 400 MB and may run out of memory."
     : "";
-  setStatus(`Loading ${sf2File.name} and ${midiFile.name}…${heavy}`);
+  setStatus(`Loading ${soundFontLabel()} and ${midiFile.name}…${heavy}`);
   await ensureAudio();
   if (generation !== loadGeneration) return;
   const sf2 = await sf2File.arrayBuffer();

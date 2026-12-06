@@ -1,7 +1,11 @@
 /target
 /wasm_demo/web/pkg
 /data
-/fonts
+/fonts/*
+!/fonts/FluidR3_GM.sf2
+!/fonts/FluidR3_GM-COPYING
+!/fonts/FluidR3_GM-README
+/wasm_demo/web/fonts
 /vendor/fluidsynth/
 
 # Generated renders. Reference WAVs used by tests stay tracked.

@@ -9,3 +9,6 @@ cargo build --release --target wasm32-unknown-unknown \
   --target-dir target/wasm-demo
 wasm-bindgen --target web --out-dir wasm_demo/web/pkg --out-name fluidsynth_rs_wasm \
   target/wasm-demo/wasm32-unknown-unknown/release/fluidsynth_rs_wasm.wasm
+mkdir -p wasm_demo/web/fonts
+ln -sfn ../../../fonts/FluidR3_GM.sf2 wasm_demo/web/fonts/FluidR3_GM.sf2
+ln -sfn ../../../fonts/FluidR3_GM-COPYING wasm_demo/web/fonts/FluidR3_GM-COPYING

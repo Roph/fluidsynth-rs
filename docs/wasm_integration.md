@@ -84,7 +84,7 @@ impl WasmSynth {
 
 Build the demo with `wasm_demo/build.sh` (`cargo build` for `wasm32-unknown-unknown`, then `wasm-bindgen --target web`). Serve `wasm_demo/web` over HTTP. Opening the HTML as a file will not load the module.
 
-[`.github/workflows/pages.yml`](../.github/workflows/pages.yml) runs that build on `main` and publishes `wasm_demo/web` with GitHub Pages. The Pages source in the repository settings has to be GitHub Actions. The published site for this repository is <https://frett27.github.io/fluidsynth-rs/>.
+[`.github/workflows/pages.yml`](../.github/workflows/pages.yml) runs that build on `main` and publishes `wasm_demo/web` with GitHub Pages, including `fonts/FluidR3_GM.sf2` so the page can offer that bank without an upload. The Pages source in the repository settings has to be GitHub Actions. The published site for this repository is <https://frett27.github.io/fluidsynth-rs/>.
 
 A release `cdylib` of this crate, with fat LTO, `opt-level = 3`, `panic = abort`, and symbols stripped, was 570 KiB when it also embedded `VintageDreamsWaves-v2.sf2` (308 KiB). Gzipped, that file was 352 KiB. `wasm-opt` was not applied. Ship the engine as wasm and fetch the SoundFont beside it. A General MIDI bank is larger than the engine by two orders of magnitude.
 

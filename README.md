@@ -4,6 +4,8 @@ A real-time SoundFont 2 synthesizer in Rust. It follows the same pipeline as [Fl
 
 This crate is an original implementation of the SoundFont 2.01 model and General MIDI channel behavior. It does not wrap the C library and it is not a line-by-line translation of it. The upstream sources used as the architectural reference are checked out at `vendor/fluidsynth` (FluidSynth 2.6.3, commit `358eee51`, LGPL-2.1). That tree is not compiled into this crate.
 
+**Live demo:** [frett27.github.io/fluidsynth-rs](https://frett27.github.io/fluidsynth-rs/) — load a SoundFont, play a MIDI file, and hear the synthesizer in the browser.
+
 ## What works today
 
 - SoundFont 2 and SF3 loading, including 24-bit `sm24`, stereo linked samples, and DLS PCM banks
@@ -21,7 +23,7 @@ Device drivers, a C ABI, LADSPA, and the FluidSynth shell. The comparison with F
 
 ## Browser demo
 
-[`wasm_demo`](wasm_demo) plays a MIDI file with a SoundFont in the browser. Pushes to `main` that change the synthesizer or the demo run [`.github/workflows/pages.yml`](.github/workflows/pages.yml), which builds the wasm module and publishes `wasm_demo/web` to GitHub Pages: <https://frett27.github.io/fluidsynth-rs/>.
+Try it at [frett27.github.io/fluidsynth-rs](https://frett27.github.io/fluidsynth-rs/). [`wasm_demo`](wasm_demo) plays a MIDI file with a SoundFont in the browser. The page selects Fluid R3 GM by default (`fonts/FluidR3_GM.sf2`, Frank Wen, MIT, stored with Git LFS) and can still open another bank from disk. Pushes to `main` that change the synthesizer, the demo, or that bank run [`.github/workflows/pages.yml`](.github/workflows/pages.yml), which builds the wasm module and publishes `wasm_demo/web` to GitHub Pages.
 
 In the repository settings, set Pages → Build and deployment → Source to **GitHub Actions**. The deployment uses the `github-pages` environment.
 

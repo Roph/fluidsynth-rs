@@ -15,9 +15,14 @@
     <div class="controls">
       <label class="file">
         <span>SoundFont</span>
-        <strong id="sf2-name">Choose .sf2</strong>
-        <input id="sf2" type="file" accept=".sf2,.sf3,.dls">
+        <strong id="sf2-name">Fluid R3 GM</strong>
+        <select id="sf2-choice" aria-label="SoundFont">
+          <option value="fluidr3" selected>Fluid R3 GM</option>
+          <option value="chosen" hidden></option>
+          <option value="upload">Choose a file…</option>
+        </select>
       </label>
+      <input id="sf2" type="file" accept=".sf2,.sf3,.dls" hidden>
       <label class="file">
         <span>MIDI</span>
         <strong id="midi-name">Choose .mid</strong>
@@ -29,7 +34,7 @@
         <input id="volume" type="range" min="0" max="1" step="0.01" value="1">
       </label>
     </div>
-    <p id="status" role="status">Choose a SoundFont and a MIDI file.</p>
+    <p id="status" role="status">Choose a MIDI file. The SoundFont is Fluid R3 GM.</p>
   </header>
   <canvas id="roll" aria-label="Piano roll"></canvas>
   <script type="module" src="app.js"></script>

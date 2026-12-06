@@ -84,11 +84,17 @@ header {
   text-overflow: ellipsis;
 }
 
-.file input {
+.file input,
+.file select {
   position: absolute;
   inset: 0;
   opacity: 0;
   cursor: pointer;
+}
+
+.file select {
+  width: 100%;
+  height: 100%;
 }
 
 button {
