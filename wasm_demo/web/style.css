@@ -97,6 +97,11 @@ header {
   height: 100%;
 }
 
+.file.library {
+  min-width: 200px;
+  max-width: 280px;
+}
+
 button {
   height: 42px;
   padding: 0 16px;
@@ -141,6 +146,17 @@ button:disabled {
   margin: 0;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
+}
+
+.credit {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.credit a {
+  color: #e7c4a8;
 }
 
 canvas {

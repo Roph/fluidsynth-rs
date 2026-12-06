@@ -19,6 +19,8 @@ const HOSTED_FONT = {
 const sf2Input = document.querySelector("#sf2");
 const sf2Choice = document.querySelector("#sf2-choice");
 const midiInput = document.querySelector("#midi");
+const librarySelect = document.querySelector("#library");
+const libraryName = document.querySelector("#library-name");
 const sf2Name = document.querySelector("#sf2-name");
 const midiName = document.querySelector("#midi-name");
 const playButton = document.querySelector("#play");
@@ -41,6 +43,8 @@ let hostedFile = null;
 let hostedAbort = null;
 let fontChoice = "fluidr3";
 let midiFile = null;
+let libraryPieces = [];
+let libraryAbort = null;
 let audioCtx = null;
 let gain = null;
 let worker = null;
@@ -100,8 +104,21 @@ sf2Input.addEventListener("cancel", () => {
 
 midiInput.addEventListener("change", () => {
   midiFile = midiInput.files[0] || null;
-  midiName.textContent = midiFile ? midiFile.name : "Choose .mid";
+  midiName.textContent = midiFile ? midiFile.name : "Or open a file";
+  if (midiFile) {
+    librarySelect.value = "";
+    libraryName.textContent = "Choose a piece…";
+  }
   onFilesChanged();
+});
+
+librarySelect.addEventListener("change", () => {
+  const piece = libraryPieces.find((item) => item.file === librarySelect.value);
+  if (!piece) return;
+  loadLibraryPiece(piece).catch((err) => {
+    if (err && err.name === "AbortError") return;
+    showError(err);
+  });
 });
 
 playButton.addEventListener("click", () => { play().catch(showError); });
@@ -178,7 +195,7 @@ function onFilesChanged() {
       ? "Choose a SoundFont and a MIDI file."
       : !sf2File
         ? `MIDI: ${midiFile.name}. A SoundFont is still needed.`
-        : `SoundFont: ${soundFontLabel()}. A MIDI file is still needed.`;
+        : "SoundFont: " + soundFontLabel() + ". Choose a piano piece, or open a MIDI file.";
     setStatus(missing);
     return;
   }
@@ -582,6 +599,57 @@ function formatTime(seconds) {
 function setStatus(text) {
   statusEl.textContent = text;
 }
+
+async function loadCatalog() {
+  const response = await fetch("midi/library.json");
+  if (!response.ok) {
+    throw new Error(`Could not load the piano library (${response.status}). Open a MIDI file instead.`);
+  }
+  const catalog = await response.json();
+  libraryPieces = Array.isArray(catalog.pieces) ? catalog.pieces : [];
+  const groups = new Map();
+  for (const piece of libraryPieces) {
+    if (!piece || !piece.file || !piece.composer) continue;
+    if (!groups.has(piece.composer)) groups.set(piece.composer, []);
+    groups.get(piece.composer).push(piece);
+  }
+  const placeholder = document.createElement("option");
+  placeholder.value = "";
+  placeholder.textContent = "Choose a piece…";
+  librarySelect.replaceChildren(placeholder);
+  for (const [composer, pieces] of groups) {
+    const group = document.createElement("optgroup");
+    group.label = composer;
+    for (const piece of pieces) {
+      const option = document.createElement("option");
+      option.value = piece.file;
+      const duration = Number.isFinite(piece.seconds) ? ` · ${formatTime(piece.seconds)}` : "";
+      option.textContent = `${piece.title}${duration}`;
+      group.append(option);
+    }
+    librarySelect.append(group);
+  }
+}
+
+async function loadLibraryPiece(piece) {
+  if (libraryAbort) libraryAbort.abort();
+  const controller = new AbortController();
+  libraryAbort = controller;
+  libraryName.textContent = piece.title;
+  midiInput.value = "";
+  setStatus(`Downloading ${piece.composer} — ${piece.title}…`);
+  const response = await fetch(piece.file, { signal: controller.signal });
+  if (!response.ok) {
+    throw new Error(`Could not download ${piece.title} (${response.status}).`);
+  }
+  const bytes = await response.arrayBuffer();
+  if (controller.signal.aborted) return;
+  midiFile = new File([bytes], `${piece.composer} — ${piece.title}.mid`, { type: "audio/midi" });
+  midiName.textContent = "Or open a file";
+  onFilesChanged();
+}
+
+loadCatalog().catch(showError);
 
 function showError(err) {
   const message = err && err.message ? err.message : String(err);

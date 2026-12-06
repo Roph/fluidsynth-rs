@@ -1,0 +1,22 @@
+Aria-MIDI piano transcriptions
+================================
+
+The MIDI files in this directory are a small listening selection from
+Aria-MIDI, a dataset of solo-piano transcriptions.
+
+Louis Bradshaw and Simon Colton. Aria-MIDI: A Dataset of Piano MIDI
+Files for Symbolic Music Modeling. International Conference on Learning
+Representations, 2025.
+https://openreview.net/forum?id=X5hrhgndxW
+https://github.com/loubbrad/aria-midi
+
+License: Creative Commons Attribution-NonCommercial-ShareAlike 4.0
+International (CC BY-NC-SA 4.0)
+https://creativecommons.org/licenses/by-nc-sa/4.0/
+
+These files are not covered by the MIT license of the fluidsynth-rs
+source code. Titles and opus numbers are copied from the dataset
+metadata and can be approximate.
+
+Files are grouped by composer. library.json is the catalog the browser
+demo uses to download and play them.

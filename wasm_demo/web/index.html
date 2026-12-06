@@ -10,7 +10,7 @@
   <header>
     <div class="title">
       <h1>fluidsynth-rs</h1>
-      <p>Play a MIDI file with a SoundFont, in the browser.</p>
+      <p>Play a piano MIDI file with a SoundFont, in the browser.</p>
     </div>
     <div class="controls">
       <label class="file">
@@ -23,9 +23,16 @@
         </select>
       </label>
       <input id="sf2" type="file" accept=".sf2,.sf3,.dls" hidden>
+      <label class="file library">
+        <span>Piano</span>
+        <strong id="library-name">Choose a piece…</strong>
+        <select id="library" aria-label="Piano library">
+          <option value="">Choose a piece…</option>
+        </select>
+      </label>
       <label class="file">
         <span>MIDI</span>
-        <strong id="midi-name">Choose .mid</strong>
+        <strong id="midi-name">Or open a file</strong>
         <input id="midi" type="file" accept=".mid,.midi,audio/midi">
       </label>
       <button id="play" type="button" disabled>Play</button>
@@ -34,7 +41,8 @@
         <input id="volume" type="range" min="0" max="1" step="0.01" value="1">
       </label>
     </div>
-    <p id="status" role="status">Choose a MIDI file. The SoundFont is Fluid R3 GM.</p>
+    <p id="status" role="status">Choose a piano piece, or open a MIDI file. The SoundFont is Fluid R3 GM.</p>
+    <p class="credit">Piano files from <a href="https://github.com/loubbrad/aria-midi">Aria-MIDI</a> (Louis Bradshaw and Simon Colton), <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>. Titles come from the dataset and can be approximate.</p>
   </header>
   <canvas id="roll" aria-label="Piano roll"></canvas>
   <script type="module" src="app.js"></script>

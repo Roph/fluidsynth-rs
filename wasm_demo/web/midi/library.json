@@ -1,0 +1,867 @@
+{
+  "name": "Aria piano",
+  "source": "Aria-MIDI",
+  "sourceUrl": "https://github.com/loubbrad/aria-midi",
+  "license": "CC BY-NC-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "citation": "Louis Bradshaw and Simon Colton. Aria-MIDI: A Dataset of Piano MIDI Files for Symbolic Music Modeling. International Conference on Learning Representations, 2025. https://openreview.net/forum?id=X5hrhgndxW",
+  "note": "These are solo-piano transcriptions. Titles come from the dataset metadata and can be approximate.",
+  "pieces": [
+    {
+      "composer": "Johann Sebastian Bach",
+      "composerId": "bach",
+      "title": "Prelude in D minor, Op. 851 No. 6",
+      "file": "midi/bach/35328-prelude-in-d-minor-op-851-no-6.mid",
+      "seconds": 101.4,
+      "form": "prelude"
+    },
+    {
+      "composer": "Johann Sebastian Bach",
+      "composerId": "bach",
+      "title": "Minuet in E major, Op. 817 No. 8",
+      "file": "midi/bach/195049-minuet-in-e-major-op-817-no-8.mid",
+      "seconds": 82.0,
+      "form": "minuet"
+    },
+    {
+      "composer": "Johann Sebastian Bach",
+      "composerId": "bach",
+      "title": "Invention, No. 10",
+      "file": "midi/bach/43448-invention-no-10.mid",
+      "seconds": 80.2,
+      "form": "invention"
+    },
+    {
+      "composer": "Johann Sebastian Bach",
+      "composerId": "bach",
+      "title": "Prelude and Fugue in B major, Op. 866",
+      "file": "midi/bach/288109-prelude-and-fugue-in-b-major-op-866.mid",
+      "seconds": 137.8,
+      "form": "prelude and fugue"
+    },
+    {
+      "composer": "George Frideric Handel",
+      "composerId": "handel",
+      "title": "Minuet in B-flat major, Op. 434 No. 4",
+      "file": "midi/handel/253258-minuet-in-b-flat-major-op-434-no-4.mid",
+      "seconds": 163.4,
+      "form": "minuet"
+    },
+    {
+      "composer": "George Frideric Handel",
+      "composerId": "handel",
+      "title": "Sonatina in D minor, Op. 581",
+      "file": "midi/handel/464868-sonatina-in-d-minor-op-581.mid",
+      "seconds": 87.9,
+      "form": "sonatina"
+    },
+    {
+      "composer": "George Frideric Handel",
+      "composerId": "handel",
+      "title": "Prelude in D minor, Op. 428",
+      "file": "midi/handel/92436-prelude-in-d-minor-op-428.mid",
+      "seconds": 82.9,
+      "form": "prelude"
+    },
+    {
+      "composer": "George Frideric Handel",
+      "composerId": "handel",
+      "title": "Fantasia in A minor",
+      "file": "midi/handel/547677-fantasia-in-a-minor.mid",
+      "seconds": 107.9,
+      "form": "fantasia"
+    },
+    {
+      "composer": "Domenico Scarlatti",
+      "composerId": "scarlatti",
+      "title": "Sonata in G major, Op. 55",
+      "file": "midi/scarlatti/145162-sonata-in-g-major-op-55.mid",
+      "seconds": 105.2,
+      "form": "sonata"
+    },
+    {
+      "composer": "Domenico Scarlatti",
+      "composerId": "scarlatti",
+      "title": "Sonata in D minor, Op. 1",
+      "file": "midi/scarlatti/400725-sonata-in-d-minor-op-1.mid",
+      "seconds": 139.7,
+      "form": "sonata"
+    },
+    {
+      "composer": "Domenico Scarlatti",
+      "composerId": "scarlatti",
+      "title": "Sonata in D minor",
+      "file": "midi/scarlatti/399389-sonata-in-d-minor.mid",
+      "seconds": 141.7,
+      "form": "sonata"
+    },
+    {
+      "composer": "Domenico Scarlatti",
+      "composerId": "scarlatti",
+      "title": "Sonata in G minor, Op. 8",
+      "file": "midi/scarlatti/475389-sonata-in-g-minor-op-8.mid",
+      "seconds": 172.9,
+      "form": "sonata"
+    },
+    {
+      "composer": "Joseph Haydn",
+      "composerId": "haydn",
+      "title": "Minuet, Op. 100 No. 3",
+      "file": "midi/haydn/33971-minuet-op-100-no-3.mid",
+      "seconds": 123.1,
+      "form": "minuet"
+    },
+    {
+      "composer": "Joseph Haydn",
+      "composerId": "haydn",
+      "title": "Sonata in E major, Op. 15 No. 13",
+      "file": "midi/haydn/192827-sonata-in-e-major-op-15-no-13.mid",
+      "seconds": 111.9,
+      "form": "sonata"
+    },
+    {
+      "composer": "Joseph Haydn",
+      "composerId": "haydn",
+      "title": "Minuet in D major, Op. 16",
+      "file": "midi/haydn/409225-minuet-in-d-major-op-16.mid",
+      "seconds": 151.6,
+      "form": "minuet"
+    },
+    {
+      "composer": "Joseph Haydn",
+      "composerId": "haydn",
+      "title": "Minuet in D major, Op. 4 No. 2",
+      "file": "midi/haydn/425862-minuet-in-d-major-op-4-no-2.mid",
+      "seconds": 113.2,
+      "form": "minuet"
+    },
+    {
+      "composer": "Wolfgang Amadeus Mozart",
+      "composerId": "mozart",
+      "title": "Sonatine, Op. 439 No. 1",
+      "file": "midi/mozart/390267-sonatine-op-439-no-1.mid",
+      "seconds": 102.1,
+      "form": "sonatine"
+    },
+    {
+      "composer": "Wolfgang Amadeus Mozart",
+      "composerId": "mozart",
+      "title": "Sonatina, Op. 439",
+      "file": "midi/mozart/583-sonatina-op-439.mid",
+      "seconds": 93.7,
+      "form": "sonatina"
+    },
+    {
+      "composer": "Wolfgang Amadeus Mozart",
+      "composerId": "mozart",
+      "title": "Minuet, Op. 1",
+      "file": "midi/mozart/302754-minuet-op-1.mid",
+      "seconds": 91.1,
+      "form": "minuet"
+    },
+    {
+      "composer": "Wolfgang Amadeus Mozart",
+      "composerId": "mozart",
+      "title": "Fantasia in F minor, Op. 383",
+      "file": "midi/mozart/363361-fantasia-in-f-minor-op-383.mid",
+      "seconds": 115.5,
+      "form": "fantasia"
+    },
+    {
+      "composer": "Ludwig van Beethoven",
+      "composerId": "beethoven",
+      "title": "Minuet in B-flat major, Op. 10 No. 4",
+      "file": "midi/beethoven/18983-minuet-in-b-flat-major-op-10-no-4.mid",
+      "seconds": 115.5,
+      "form": "minuet"
+    },
+    {
+      "composer": "Ludwig van Beethoven",
+      "composerId": "beethoven",
+      "title": "Bagatelle in A minor, Op. 59",
+      "file": "midi/beethoven/58160-bagatelle-in-a-minor-op-59.mid",
+      "seconds": 170.2,
+      "form": "bagatelle"
+    },
+    {
+      "composer": "Ludwig van Beethoven",
+      "composerId": "beethoven",
+      "title": "Sonatina in G major, Op. 5",
+      "file": "midi/beethoven/116047-sonatina-in-g-major-op-5.mid",
+      "seconds": 124.4,
+      "form": "sonatina"
+    },
+    {
+      "composer": "Ludwig van Beethoven",
+      "composerId": "beethoven",
+      "title": "Dance in F major, Op. 8 No. 3",
+      "file": "midi/beethoven/296640-dance-in-f-major-op-8-no-3.mid",
+      "seconds": 82.4,
+      "form": "dance"
+    },
+    {
+      "composer": "Franz Schubert",
+      "composerId": "schubert",
+      "title": "Impromptu, Op. 142 No. 3",
+      "file": "midi/schubert/321518-impromptu-op-142-no-3.mid",
+      "seconds": 117.0,
+      "form": "impromptu"
+    },
+    {
+      "composer": "Franz Schubert",
+      "composerId": "schubert",
+      "title": "Minuet in F major, Op. 41 No. 18",
+      "file": "midi/schubert/93522-minuet-in-f-major-op-41-no-18.mid",
+      "seconds": 175.2,
+      "form": "minuet"
+    },
+    {
+      "composer": "Franz Schubert",
+      "composerId": "schubert",
+      "title": "Waltz in B minor, Op. 18 No. 6",
+      "file": "midi/schubert/439547-waltz-in-b-minor-op-18-no-6.mid",
+      "seconds": 86.5,
+      "form": "waltz"
+    },
+    {
+      "composer": "Franz Schubert",
+      "composerId": "schubert",
+      "title": "March in G major, Op. 51 No. 2",
+      "file": "midi/schubert/537525-march-in-g-major-op-51-no-2.mid",
+      "seconds": 212.7,
+      "form": "march"
+    },
+    {
+      "composer": "Felix Mendelssohn",
+      "composerId": "mendelssohn",
+      "title": "Barcarolle, Op. 30 No. 6",
+      "file": "midi/mendelssohn/87201-barcarolle-op-30-no-6.mid",
+      "seconds": 196.5,
+      "form": "barcarolle"
+    },
+    {
+      "composer": "Felix Mendelssohn",
+      "composerId": "mendelssohn",
+      "title": "Etude in F major, Op. 104 No. 2",
+      "file": "midi/mendelssohn/501491-etude-in-f-major-op-104-no-2.mid",
+      "seconds": 185.0,
+      "form": "etude"
+    },
+    {
+      "composer": "Felix Mendelssohn",
+      "composerId": "mendelssohn",
+      "title": "Prelude in B minor, Op. 35 No. 3",
+      "file": "midi/mendelssohn/372329-prelude-in-b-minor-op-35-no-3.mid",
+      "seconds": 113.9,
+      "form": "prelude"
+    },
+    {
+      "composer": "Felix Mendelssohn",
+      "composerId": "mendelssohn",
+      "title": "Scherzo, Op. 16",
+      "file": "midi/mendelssohn/345095-scherzo-op-16.mid",
+      "seconds": 173.5,
+      "form": "scherzo"
+    },
+    {
+      "composer": "Frédéric Chopin",
+      "composerId": "chopin",
+      "title": "Mazurka, Op. 7 No. 2",
+      "file": "midi/chopin/226917-mazurka-op-7-no-2.mid",
+      "seconds": 162.2,
+      "form": "mazurka"
+    },
+    {
+      "composer": "Frédéric Chopin",
+      "composerId": "chopin",
+      "title": "Waltz in D-flat major",
+      "file": "midi/chopin/13471-waltz-in-d-flat-major.mid",
+      "seconds": 164.9,
+      "form": "waltz"
+    },
+    {
+      "composer": "Frédéric Chopin",
+      "composerId": "chopin",
+      "title": "Nocturne in C major, Op. 9 No. 2",
+      "file": "midi/chopin/253169-nocturne-in-c-major-op-9-no-2.mid",
+      "seconds": 90.5,
+      "form": "nocturne"
+    },
+    {
+      "composer": "Frédéric Chopin",
+      "composerId": "chopin",
+      "title": "Etude in E-flat major, Op. 10 No. 11",
+      "file": "midi/chopin/148926-etude-in-e-flat-major-op-10-no-11.mid",
+      "seconds": 172.4,
+      "form": "etude"
+    },
+    {
+      "composer": "Robert Schumann",
+      "composerId": "schumann",
+      "title": "Waltz, Op. 9 No. 4",
+      "file": "midi/schumann/253501-waltz-op-9-no-4.mid",
+      "seconds": 116.4,
+      "form": "waltz"
+    },
+    {
+      "composer": "Robert Schumann",
+      "composerId": "schumann",
+      "title": "Intermezzo, Op. 26",
+      "file": "midi/schumann/188390-intermezzo-op-26.mid",
+      "seconds": 168.9,
+      "form": "intermezzo"
+    },
+    {
+      "composer": "Robert Schumann",
+      "composerId": "schumann",
+      "title": "Fantasia, Op. 12",
+      "file": "midi/schumann/528195-fantasia-op-12.mid",
+      "seconds": 146.5,
+      "form": "fantasia"
+    },
+    {
+      "composer": "Robert Schumann",
+      "composerId": "schumann",
+      "title": "Etude, Op. 13 No. 14",
+      "file": "midi/schumann/359297-etude-op-13-no-14.mid",
+      "seconds": 191.0,
+      "form": "etude"
+    },
+    {
+      "composer": "Franz Liszt",
+      "composerId": "liszt",
+      "title": "Mazurka",
+      "file": "midi/liszt/73195-mazurka.mid",
+      "seconds": 146.9,
+      "form": "mazurka"
+    },
+    {
+      "composer": "Franz Liszt",
+      "composerId": "liszt",
+      "title": "Etude, Op. 10 No. 5",
+      "file": "midi/liszt/458913-etude-op-10-no-5.mid",
+      "seconds": 182.1,
+      "form": "etude"
+    },
+    {
+      "composer": "Franz Liszt",
+      "composerId": "liszt",
+      "title": "Romance in E minor, Op. 169",
+      "file": "midi/liszt/322656-romance-in-e-minor-op-169.mid",
+      "seconds": 165.1,
+      "form": "romance"
+    },
+    {
+      "composer": "Franz Liszt",
+      "composerId": "liszt",
+      "title": "Bagatelle, Op. 216",
+      "file": "midi/liszt/172210-bagatelle-op-216.mid",
+      "seconds": 135.6,
+      "form": "bagatelle"
+    },
+    {
+      "composer": "Johannes Brahms",
+      "composerId": "brahms",
+      "title": "Dance, No. 5",
+      "file": "midi/brahms/343216-dance-no-5.mid",
+      "seconds": 109.4,
+      "form": "dance"
+    },
+    {
+      "composer": "Johannes Brahms",
+      "composerId": "brahms",
+      "title": "Waltz in B minor, Op. 39 No. 11",
+      "file": "midi/brahms/517460-waltz-in-b-minor-op-39-no-11.mid",
+      "seconds": 86.7,
+      "form": "waltz"
+    },
+    {
+      "composer": "Johannes Brahms",
+      "composerId": "brahms",
+      "title": "Prelude, Op. 122 No. 8",
+      "file": "midi/brahms/420825-prelude-op-122-no-8.mid",
+      "seconds": 125.0,
+      "form": "prelude"
+    },
+    {
+      "composer": "Johannes Brahms",
+      "composerId": "brahms",
+      "title": "Ballade, Op. 118 No. 3",
+      "file": "midi/brahms/263769-ballade-op-118-no-3.mid",
+      "seconds": 204.6,
+      "form": "ballade"
+    },
+    {
+      "composer": "Pyotr Ilyich Tchaikovsky",
+      "composerId": "tchaikovsky",
+      "title": "Waltz, Op. 39 No. 9",
+      "file": "midi/tchaikovsky/142609-waltz-op-39-no-9.mid",
+      "seconds": 96.2,
+      "form": "waltz"
+    },
+    {
+      "composer": "Pyotr Ilyich Tchaikovsky",
+      "composerId": "tchaikovsky",
+      "title": "Mazurka, Op. 39",
+      "file": "midi/tchaikovsky/395081-mazurka-op-39.mid",
+      "seconds": 94.2,
+      "form": "mazurka"
+    },
+    {
+      "composer": "Pyotr Ilyich Tchaikovsky",
+      "composerId": "tchaikovsky",
+      "title": "March, Op. 39 No. 22",
+      "file": "midi/tchaikovsky/71419-march-op-39-no-22.mid",
+      "seconds": 124.0,
+      "form": "march"
+    },
+    {
+      "composer": "Pyotr Ilyich Tchaikovsky",
+      "composerId": "tchaikovsky",
+      "title": "Nocturne, Op. 10 No. 1",
+      "file": "midi/tchaikovsky/355702-nocturne-op-10-no-1.mid",
+      "seconds": 228.5,
+      "form": "nocturne"
+    },
+    {
+      "composer": "Edvard Grieg",
+      "composerId": "grieg",
+      "title": "Waltz, Op. 12 No. 2",
+      "file": "midi/grieg/284935-waltz-op-12-no-2.mid",
+      "seconds": 104.8,
+      "form": "waltz"
+    },
+    {
+      "composer": "Edvard Grieg",
+      "composerId": "grieg",
+      "title": "Dance, Op. 35 No. 3",
+      "file": "midi/grieg/321289-dance-op-35-no-3.mid",
+      "seconds": 112.0,
+      "form": "dance"
+    },
+    {
+      "composer": "Edvard Grieg",
+      "composerId": "grieg",
+      "title": "Ballade, Op. 24",
+      "file": "midi/grieg/34969-ballade-op-24.mid",
+      "seconds": 124.9,
+      "form": "ballade"
+    },
+    {
+      "composer": "Edvard Grieg",
+      "composerId": "grieg",
+      "title": "Etude, Op. 73 No. 5",
+      "file": "midi/grieg/408705-etude-op-73-no-5.mid",
+      "seconds": 109.5,
+      "form": "etude"
+    },
+    {
+      "composer": "Claude Debussy",
+      "composerId": "debussy",
+      "title": "Dance, Op. 9",
+      "file": "midi/debussy/28207-dance-op-9.mid",
+      "seconds": 118.3,
+      "form": "dance"
+    },
+    {
+      "composer": "Claude Debussy",
+      "composerId": "debussy",
+      "title": "Etude, Op. 136 No. 5",
+      "file": "midi/debussy/460015-etude-op-136-no-5.mid",
+      "seconds": 155.7,
+      "form": "etude"
+    },
+    {
+      "composer": "Claude Debussy",
+      "composerId": "debussy",
+      "title": "Prelude, Op. 123 No. 5",
+      "file": "midi/debussy/424422-prelude-op-123-no-5.mid",
+      "seconds": 181.1,
+      "form": "prelude"
+    },
+    {
+      "composer": "Claude Debussy",
+      "composerId": "debussy",
+      "title": "Mazurka, Op. 67",
+      "file": "midi/debussy/10373-mazurka-op-67.mid",
+      "seconds": 175.1,
+      "form": "mazurka"
+    },
+    {
+      "composer": "Erik Satie",
+      "composerId": "satie",
+      "title": "Nocturne, No. 3",
+      "file": "midi/satie/193755-nocturne-no-3.mid",
+      "seconds": 174.3,
+      "form": "nocturne"
+    },
+    {
+      "composer": "Erik Satie",
+      "composerId": "satie",
+      "title": "Prelude",
+      "file": "midi/satie/400406-prelude.mid",
+      "seconds": 111.8,
+      "form": "prelude"
+    },
+    {
+      "composer": "Erik Satie",
+      "composerId": "satie",
+      "title": "Fantasia",
+      "file": "midi/satie/508272-fantasia.mid",
+      "seconds": 94.8,
+      "form": "fantasia"
+    },
+    {
+      "composer": "Erik Satie",
+      "composerId": "satie",
+      "title": "Dance, No. 2",
+      "file": "midi/satie/114652-dance-no-2.mid",
+      "seconds": 93.7,
+      "form": "dance"
+    },
+    {
+      "composer": "Maurice Ravel",
+      "composerId": "ravel",
+      "title": "Waltz, Op. 61 No. 3",
+      "file": "midi/ravel/283841-waltz-op-61-no-3.mid",
+      "seconds": 98.0,
+      "form": "waltz"
+    },
+    {
+      "composer": "Maurice Ravel",
+      "composerId": "ravel",
+      "title": "Minuet, Op. 58",
+      "file": "midi/ravel/42397-minuet-op-58.mid",
+      "seconds": 101.9,
+      "form": "minuet"
+    },
+    {
+      "composer": "Maurice Ravel",
+      "composerId": "ravel",
+      "title": "Sonatine, No. 2",
+      "file": "midi/ravel/267171-sonatine-no-2.mid",
+      "seconds": 135.3,
+      "form": "sonatine"
+    },
+    {
+      "composer": "Maurice Ravel",
+      "composerId": "ravel",
+      "title": "Toccata, Op. 68 No. 6",
+      "file": "midi/ravel/89635-toccata-op-68-no-6.mid",
+      "seconds": 233.4,
+      "form": "toccata"
+    },
+    {
+      "composer": "Gabriel Fauré",
+      "composerId": "faure",
+      "title": "Romance in A-flat major, Op. 17 No. 3",
+      "file": "midi/faure/430231-romance-in-a-flat-major-op-17-no-3.mid",
+      "seconds": 160.8,
+      "form": "romance"
+    },
+    {
+      "composer": "Gabriel Fauré",
+      "composerId": "faure",
+      "title": "Prelude in G minor, Op. 103 No. 3",
+      "file": "midi/faure/343636-prelude-in-g-minor-op-103-no-3.mid",
+      "seconds": 218.9,
+      "form": "prelude"
+    },
+    {
+      "composer": "Gabriel Fauré",
+      "composerId": "faure",
+      "title": "Barcarolle in A-flat major, Op. 44 No. 4",
+      "file": "midi/faure/247128-barcarolle-in-a-flat-major-op-44-no-4.mid",
+      "seconds": 242.8,
+      "form": "barcarolle"
+    },
+    {
+      "composer": "Gabriel Fauré",
+      "composerId": "faure",
+      "title": "Impromptu, Op. 34 No. 3",
+      "file": "midi/faure/246137-impromptu-op-34-no-3.mid",
+      "seconds": 256.0,
+      "form": "impromptu"
+    },
+    {
+      "composer": "Sergei Rachmaninoff",
+      "composerId": "rachmaninoff",
+      "title": "Etude, Op. 39 No. 5",
+      "file": "midi/rachmaninoff/50-etude-op-39-no-5.mid",
+      "seconds": 117.0,
+      "form": "etude"
+    },
+    {
+      "composer": "Sergei Rachmaninoff",
+      "composerId": "rachmaninoff",
+      "title": "Romance, Op. 21 No. 5",
+      "file": "midi/rachmaninoff/86512-romance-op-21-no-5.mid",
+      "seconds": 140.1,
+      "form": "romance"
+    },
+    {
+      "composer": "Sergei Rachmaninoff",
+      "composerId": "rachmaninoff",
+      "title": "Rhapsody, Op. 43 No. 19",
+      "file": "midi/rachmaninoff/532979-rhapsody-op-43-no-19.mid",
+      "seconds": 175.5,
+      "form": "rhapsody"
+    },
+    {
+      "composer": "Sergei Rachmaninoff",
+      "composerId": "rachmaninoff",
+      "title": "Waltz, Op. 10 No. 2",
+      "file": "midi/rachmaninoff/380054-waltz-op-10-no-2.mid",
+      "seconds": 211.2,
+      "form": "waltz"
+    },
+    {
+      "composer": "Alexander Scriabin",
+      "composerId": "scriabin",
+      "title": "Impromptu, Op. 2 No. 3",
+      "file": "midi/scriabin/108439-impromptu-op-2-no-3.mid",
+      "seconds": 105.3,
+      "form": "impromptu"
+    },
+    {
+      "composer": "Alexander Scriabin",
+      "composerId": "scriabin",
+      "title": "Etude in F-sharp major, Op. 42 No. 4",
+      "file": "midi/scriabin/306442-etude-in-f-sharp-major-op-42-no-4.mid",
+      "seconds": 140.9,
+      "form": "etude"
+    },
+    {
+      "composer": "Alexander Scriabin",
+      "composerId": "scriabin",
+      "title": "Prelude, Op. 13 No. 3",
+      "file": "midi/scriabin/362574-prelude-op-13-no-3.mid",
+      "seconds": 87.5,
+      "form": "prelude"
+    },
+    {
+      "composer": "Alexander Scriabin",
+      "composerId": "scriabin",
+      "title": "Mazurka in E major, Op. 3 No. 4",
+      "file": "midi/scriabin/42118-mazurka-in-e-major-op-3-no-4.mid",
+      "seconds": 224.6,
+      "form": "mazurka"
+    },
+    {
+      "composer": "Scott Joplin",
+      "composerId": "joplin",
+      "title": "Rag",
+      "file": "midi/joplin/38192-rag.mid",
+      "seconds": 196.0,
+      "form": "rag"
+    },
+    {
+      "composer": "Scott Joplin",
+      "composerId": "joplin",
+      "title": "March",
+      "file": "midi/joplin/287661-march.mid",
+      "seconds": 86.9,
+      "form": "march"
+    },
+    {
+      "composer": "Scott Joplin",
+      "composerId": "joplin",
+      "title": "Prelude",
+      "file": "midi/joplin/163065-prelude.mid",
+      "seconds": 156.5,
+      "form": "prelude"
+    },
+    {
+      "composer": "Scott Joplin",
+      "composerId": "joplin",
+      "title": "Rag in A-flat major",
+      "file": "midi/joplin/135253-rag-in-a-flat-major.mid",
+      "seconds": 178.2,
+      "form": "rag"
+    },
+    {
+      "composer": "George Gershwin",
+      "composerId": "gershwin",
+      "title": "Prelude",
+      "file": "midi/gershwin/183386-prelude.mid",
+      "seconds": 165.2,
+      "form": "prelude"
+    },
+    {
+      "composer": "George Gershwin",
+      "composerId": "gershwin",
+      "title": "Fantasia",
+      "file": "midi/gershwin/217726-fantasia.mid",
+      "seconds": 154.0,
+      "form": "fantasia"
+    },
+    {
+      "composer": "George Gershwin",
+      "composerId": "gershwin",
+      "title": "Rag",
+      "file": "midi/gershwin/374957-rag.mid",
+      "seconds": 159.4,
+      "form": "rag"
+    },
+    {
+      "composer": "George Gershwin",
+      "composerId": "gershwin",
+      "title": "Etude",
+      "file": "midi/gershwin/359298-etude.mid",
+      "seconds": 157.4,
+      "form": "etude"
+    },
+    {
+      "composer": "Isaac Albéniz",
+      "composerId": "albeniz",
+      "title": "Waltz, Op. 25 No. 2",
+      "file": "midi/albeniz/3628-waltz-op-25-no-2.mid",
+      "seconds": 110.5,
+      "form": "waltz"
+    },
+    {
+      "composer": "Isaac Albéniz",
+      "composerId": "albeniz",
+      "title": "Etude in F major, Op. 65 No. 7",
+      "file": "midi/albeniz/381678-etude-in-f-major-op-65-no-7.mid",
+      "seconds": 134.5,
+      "form": "etude"
+    },
+    {
+      "composer": "Isaac Albéniz",
+      "composerId": "albeniz",
+      "title": "Minuet, Op. 54 No. 2",
+      "file": "midi/albeniz/390770-minuet-op-54-no-2.mid",
+      "seconds": 205.0,
+      "form": "minuet"
+    },
+    {
+      "composer": "Isaac Albéniz",
+      "composerId": "albeniz",
+      "title": "Etude, Op. 65 No. 2",
+      "file": "midi/albeniz/99892-etude-op-65-no-2.mid",
+      "seconds": 243.0,
+      "form": "etude"
+    },
+    {
+      "composer": "Enrique Granados",
+      "composerId": "granados",
+      "title": "Dance, Op. 37 No. 1",
+      "file": "midi/granados/242651-dance-op-37-no-1.mid",
+      "seconds": 167.2,
+      "form": "dance"
+    },
+    {
+      "composer": "Enrique Granados",
+      "composerId": "granados",
+      "title": "Waltz, Op. 44 No. 1",
+      "file": "midi/granados/147384-waltz-op-44-no-1.mid",
+      "seconds": 89.0,
+      "form": "waltz"
+    },
+    {
+      "composer": "Enrique Granados",
+      "composerId": "granados",
+      "title": "Intermezzo, Op. 71",
+      "file": "midi/granados/474193-intermezzo-op-71.mid",
+      "seconds": 230.0,
+      "form": "intermezzo"
+    },
+    {
+      "composer": "Francis Poulenc",
+      "composerId": "poulenc",
+      "title": "Nocturne",
+      "file": "midi/poulenc/485886-nocturne-in-f-flat-major.mid",
+      "seconds": 110.5,
+      "form": "nocturne"
+    },
+    {
+      "composer": "Francis Poulenc",
+      "composerId": "poulenc",
+      "title": "Impromptu, Op. 21 No. 3",
+      "file": "midi/poulenc/284201-impromptu-op-21-no-3.mid",
+      "seconds": 95.6,
+      "form": "impromptu"
+    },
+    {
+      "composer": "Francis Poulenc",
+      "composerId": "poulenc",
+      "title": "Toccata",
+      "file": "midi/poulenc/335019-toccata.mid",
+      "seconds": 151.6,
+      "form": "toccata"
+    },
+    {
+      "composer": "Francis Poulenc",
+      "composerId": "poulenc",
+      "title": "Waltz",
+      "file": "midi/poulenc/67298-waltz.mid",
+      "seconds": 121.5,
+      "form": "waltz"
+    },
+    {
+      "composer": "John Field",
+      "composerId": "field",
+      "title": "Nocturne in B-flat major",
+      "file": "midi/field/467031-nocturne-in-b-flat-major.mid",
+      "seconds": 144.4,
+      "form": "nocturne"
+    },
+    {
+      "composer": "John Field",
+      "composerId": "field",
+      "title": "Nocturne in D minor",
+      "file": "midi/field/385693-nocturne-in-d-minor.mid",
+      "seconds": 180.9,
+      "form": "nocturne"
+    },
+    {
+      "composer": "John Field",
+      "composerId": "field",
+      "title": "Nocturne in G major",
+      "file": "midi/field/433609-nocturne-in-g-major.mid",
+      "seconds": 150.8,
+      "form": "nocturne"
+    },
+    {
+      "composer": "John Field",
+      "composerId": "field",
+      "title": "Nocturne",
+      "file": "midi/field/491166-nocturne.mid",
+      "seconds": 178.2,
+      "form": "nocturne"
+    },
+    {
+      "composer": "Muzio Clementi",
+      "composerId": "clementi",
+      "title": "Sonatina in F major, Op. 36 No. 4",
+      "file": "midi/clementi/435165-sonatina-in-f-major-op-36-no-4.mid",
+      "seconds": 96.5,
+      "form": "sonatina"
+    },
+    {
+      "composer": "Muzio Clementi",
+      "composerId": "clementi",
+      "title": "Waltz in G major, Op. 38 No. 8",
+      "file": "midi/clementi/243857-waltz-in-g-major-op-38-no-8.mid",
+      "seconds": 94.7,
+      "form": "waltz"
+    },
+    {
+      "composer": "Muzio Clementi",
+      "composerId": "clementi",
+      "title": "Prelude in C major, Op. 43 No. 1",
+      "file": "midi/clementi/204313-prelude-in-c-major-op-43-no-1.mid",
+      "seconds": 135.6,
+      "form": "prelude"
+    },
+    {
+      "composer": "Muzio Clementi",
+      "composerId": "clementi",
+      "title": "Sonatine, Op. 37 No. 2",
+      "file": "midi/clementi/281253-sonatine-op-37-no-2.mid",
+      "seconds": 252.8,
+      "form": "sonatine"
+    }
+  ]
+}
