@@ -19,6 +19,12 @@ This crate is an original implementation of the SoundFont 2.01 model and General
 
 Device drivers, a C ABI, LADSPA, and the FluidSynth shell. The comparison with FluidSynth is in [docs/DIFFERENCES.md](docs/DIFFERENCES.md). The feature map is in [docs/ROADMAP.md](docs/ROADMAP.md). Risks are in [docs/RISKS.md](docs/RISKS.md).
 
+## Browser demo
+
+[`wasm_demo`](wasm_demo) plays a MIDI file with a SoundFont in the browser. Pushes to `main` that change the synthesizer or the demo run [`.github/workflows/pages.yml`](.github/workflows/pages.yml), which builds the wasm module and publishes `wasm_demo/web` to GitHub Pages: <https://frett27.github.io/fluidsynth-rs/>.
+
+In the repository settings, set Pages → Build and deployment → Source to **GitHub Actions**. The deployment uses the `github-pages` environment.
+
 ## Build
 
 ```bash

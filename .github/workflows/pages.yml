@@ -1,0 +1,84 @@
+# Build the browser demo and publish wasm_demo/web to GitHub Pages.
+#
+# One-time setup: Settings → Pages → Build and deployment → Source: GitHub Actions.
+# The site is then https://<owner>.github.io/<repo>/
+
+name: Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - src/**
+      - Cargo.toml
+      - Cargo.lock
+      - wasm_demo/**
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: wasm_demo -> ../target/wasm-demo
+
+      - name: Install wasm-bindgen
+        run: |
+          set -eu
+          version=$(sed -n 's/^wasm-bindgen *= *"=\([0-9.]*\)".*/\1/p' wasm_demo/Cargo.toml)
+          test -n "$version"
+          archive="wasm-bindgen-${version}-x86_64-unknown-linux-musl"
+          curl -fsSL -o "${archive}.tar.gz" \
+            "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/${version}/${archive}.tar.gz"
+          tar -xzf "${archive}.tar.gz"
+          mkdir -p "$HOME/.local/bin"
+          mv "${archive}/wasm-bindgen" "$HOME/.local/bin/"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Build the demo
+        run: ./wasm_demo/build.sh
+
+      - name: Check the page
+        run: |
+          test -f wasm_demo/web/index.html
+          test -f wasm_demo/web/pkg/fluidsynth_rs_wasm.js
+          test -f wasm_demo/web/pkg/fluidsynth_rs_wasm_bg.wasm
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: wasm_demo/web
+
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+      actions: read
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
