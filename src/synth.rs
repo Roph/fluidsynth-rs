@@ -1,6 +1,7 @@
 //! Synthesizer: SoundFont stack, MIDI channel state, and stereo rendering.
 
 use std::path::Path;
+use std::sync::Arc;
 
 use crate::channel::Channel;
 use crate::dls;
@@ -156,7 +157,7 @@ pub struct Synth {
     highpass: bool,
     breath: bool,
     master: f32,
-    fonts: Vec<Option<SoundFont>>,
+    fonts: Vec<Option<Arc<SoundFont>>>,
     channels: Vec<Channel>,
     voices: Vec<Voice>,
     next_note_id: u32,
@@ -169,7 +170,18 @@ pub struct Synth {
     limiter: Limiter,
     send_r: Vec<f32>,
     send_c: Vec<f32>,
+    /// Reused across [`Synth::note_on`] calls so note dispatch does not
+    /// allocate on the audio thread (see `docs/RSYNTH_INTEGRATION.md`).
+    starts_scratch: Vec<NoteStart>,
+    /// Interleaved staging buffer for [`Synth::render_planar`]. Grows to the
+    /// largest block ever rendered; steady-state rendering does not allocate.
+    planar_scratch: Vec<f32>,
 }
+
+/// One candidate voice start collected from preset and instrument zones.
+/// Copyable so `note_on` can iterate the scratch buffer by index while
+/// mutably borrowing the voice pool.
+pub(crate) type NoteStart = ([f32; gen::GEN_COUNT], ModList, u16);
 
 impl Synth {
     pub fn new(settings: Settings) -> Self {
@@ -211,6 +223,10 @@ impl Synth {
             limiter: Limiter::new(),
             send_r: Vec::with_capacity(4096),
             send_c: Vec::with_capacity(4096),
+            starts_scratch: Vec::new(),
+            // Pre-sized so a 4096-frame ASIO block renders planar without
+            // growing; larger blocks grow this once and stay allocation-free.
+            planar_scratch: vec![0.0; 8192],
         }
     }
 
@@ -226,6 +242,13 @@ impl Synth {
         if gain.is_finite() {
             self.gain = gain;
         }
+    }
+
+    /// Convenience alias of [`Synth::set_gain`] for rSynth call sites that
+    /// already speak "master volume". See `docs/RSYNTH_INTEGRATION.md` for
+    /// the calibration relative to `rustysynth`.
+    pub fn set_master_volume(&mut self, gain: f32) {
+        self.set_gain(gain);
     }
 
     pub fn set_interpolation(&mut self, interpolation: Interpolation) {
@@ -341,12 +364,23 @@ impl Synth {
     }
 
     pub fn soundfont(&self, id: u32) -> Option<&SoundFont> {
-        self.fonts.get(id as usize).and_then(Option::as_ref)
+        self.fonts.get(id as usize).and_then(|slot| slot.as_deref())
+    }
+
+    /// The shared, reference-counted SoundFont behind a slot, for callers
+    /// that keep their own `Arc` (see [`Synth::load_shared_soundfont`]).
+    pub fn shared_soundfont(&self, id: u32) -> Option<Arc<SoundFont>> {
+        self.fonts.get(id as usize).and_then(Option::as_ref).cloned()
     }
 
     /// Voices that will contribute to the next render.
     pub fn active_voices(&self) -> usize {
         self.voices.iter().filter(|voice| voice.is_active()).count()
+    }
+
+    /// Alias of [`Synth::active_voices`] matching the rSynth status-bar name.
+    pub fn active_voice_count(&self) -> usize {
+        self.active_voices()
     }
 
     /// Load a SoundFont and return its id. Later fonts win preset searches
@@ -357,8 +391,20 @@ impl Synth {
         } else {
             sf2::parse_soundfont(bytes)?
         };
+        Ok(self.attach_soundfont(Arc::new(font)))
+    }
+
+    /// Attach an already-parsed, shared SoundFont without copying its PCM.
+    ///
+    /// rSynth runs 17 synthesizers (16 channel buses plus the SF2 Explorer
+    /// audition) that share one global font. Passing the same
+    /// `Arc<SoundFont>` to every instance keeps exactly one decoded copy of
+    /// the sample data in memory. [`SoundFont`] is `Send + Sync`, so the
+    /// `Arc` can cross threads; each [`Synth`] keeps its own mutable
+    /// voice, channel, and effect state.
+    pub fn attach_soundfont(&mut self, font: Arc<SoundFont>) -> u32 {
         self.fonts.push(Some(font));
-        Ok((self.fonts.len() - 1) as u32)
+        (self.fonts.len() - 1) as u32
     }
 
     /// Drop a loaded bank and silence every voice that was using it.
@@ -461,7 +507,15 @@ impl Synth {
         let Some((font_index, preset_index)) = self.locate_preset(index) else {
             return Ok(0);
         };
-        let starts = self.collect_starts(font_index, preset_index, key, velocity);
+        self.starts_scratch.clear();
+        collect_starts(
+            &self.fonts,
+            font_index,
+            preset_index,
+            key,
+            velocity,
+            &mut self.starts_scratch,
+        );
         let note_id = self.next_note_id;
         self.next_note_id = self.next_note_id.wrapping_add(1);
         self.channels[index].push_key(key);
@@ -470,7 +524,8 @@ impl Synth {
         let fonts = &self.fonts;
         let voices = &mut self.voices;
         let mut started = 0;
-        for (nominal, mods, exclusive) in starts {
+        for start_index in 0..self.starts_scratch.len() {
+            let (nominal, mods, exclusive) = self.starts_scratch[start_index];
             if exclusive != 0 {
                 for voice in voices.iter_mut() {
                     if voice.is_active()
@@ -513,10 +568,87 @@ impl Synth {
         Ok(())
     }
 
+    /// One MIDI channel message as raw bytes, the shape rSynth's mixer and
+    /// `process_midi_message` call sites use.
+    ///
+    /// `status` is a channel voice status byte (`0x80`–`0xE0`); the command
+    /// nibble is masked with `0xF0` and the explicit `channel` argument wins
+    /// over any channel nibble inside `status`, so both `0x90` and `0x90|ch`
+    /// forms dispatch identically when `channel` is given. Allocation-free,
+    /// like the typed helpers.
+    pub fn process_midi_message(
+        &mut self,
+        channel: u8,
+        status: u8,
+        data1: u8,
+        data2: u8,
+    ) -> Result<(), Error> {
+        match status & 0xf0 {
+            0x80 => self.note_off(channel, data1),
+            0x90 => self.note_on(channel, data1, data2).map(|_| ()),
+            0xa0 => self.key_pressure(channel, data1, data2),
+            0xb0 => self.control_change(channel, data1, data2),
+            0xc0 => self.program_change(channel, data1),
+            0xd0 => self.channel_pressure(channel, data1),
+            0xe0 => self.pitch_bend(channel, u16::from(data2) << 7 | u16::from(data1)),
+            _ => Ok(()),
+        }
+    }
+
+    /// Release every note on every channel.
+    ///
+    /// `immediate == true` silences instantly (MIDI Panic, seek, stream
+    /// switch); `false` lets release envelopes decay naturally. Notes held by
+    /// the sustain pedal follow the standard MIDI nuance: an all-notes-off
+    /// with sustain down keeps them sounding until the pedal lifts.
+    pub fn note_off_all(&mut self, immediate: bool) {
+        for channel in 0..self.channels.len() {
+            if immediate {
+                self.kill_channel(channel);
+            } else {
+                self.release_channel_notes(channel);
+            }
+        }
+    }
+
+    /// Instant silence on every channel, as in the MIDI spec's
+    /// "All Sound Off" (CC 120). Alias of `note_off_all(true)`.
+    pub fn all_sounds_off(&mut self) {
+        self.note_off_all(true);
+    }
+
+    /// Release every held note on every channel (CC 123 semantics).
+    pub fn all_notes_off(&mut self) {
+        self.note_off_all(false);
+    }
+
+    /// Reset every channel's controllers to their power-on state:
+    /// modulation, sustain, pitch bend, pan, volume (CC 7 = 100),
+    /// expression (CC 11 = 127), reverb/chorus sends, and RPN state.
+    ///
+    /// Bank select and program selections are kept, and no SoundFont is
+    /// reloaded — this is the CC 121 "Reset All Controllers" behaviour
+    /// rSynth's seek and stream-switch paths expect. Note that CC 91 and
+    /// CC 93 reset to 0, not to the MIDI-file defaults rSynth seeds (40/0);
+    /// rSynth re-sends its own values after a reset.
+    pub fn reset_controllers(&mut self) {
+        for channel in 0..self.channels.len() {
+            self.reset_channel_controllers(channel);
+        }
+    }
+
     pub fn control_change(&mut self, channel: u8, controller: u8, value: u8) -> Result<(), Error> {
         let index = self.channel_index(channel)?;
         let controller = usize::from(controller.min(127));
-        let value = value.min(127);
+        // CC 0 (bank select MSB) and CC 32 (bank select LSB) accept the full
+        // 0..=255 range: the rSynth/rustysynth convention sends CC0 = 128 to
+        // select bank 128 (the GM drum kit). Every other controller clamps to
+        // the MIDI-spec 0..=127 range.
+        let value = if matches!(controller, 0 | 32) {
+            value
+        } else {
+            value.min(127)
+        };
         let style = self.bank_select;
         match controller {
             64 => {
@@ -528,8 +660,8 @@ impl Synth {
             }
             66 => self.set_sostenuto(index, value),
             120 => self.kill_channel(index),
-            121 => self.reset_controllers(index),
-            123 => self.all_notes_off(index),
+            121 => self.reset_channel_controllers(index),
+            123 => self.release_channel_notes(index),
             126 => {
                 self.channels[index].cc[126] = value;
                 self.channels[index].mono = true;
@@ -712,6 +844,30 @@ impl Synth {
         }
     }
 
+    /// Render planar, non-interleaved stereo: `left[i]` is the left sample of
+    /// frame `i`, `right[i]` the right sample. Both buffers are overwritten
+    /// (matching `rustysynth`'s render semantics rSynth expects).
+    ///
+    /// Uses the frame count `min(left.len(), right.len())`; any trailing
+    /// samples past that count are left untouched. This is a thin staging
+    /// wrapper over [`Synth::render`]: the interleaved scratch buffer grows
+    /// once to the largest block rendered, so steady-state real-time use
+    /// (e.g. 64-sample ASIO blocks) does not allocate.
+    pub fn render_planar(&mut self, left: &mut [f32], right: &mut [f32]) {
+        let frames = left.len().min(right.len());
+        if frames == 0 {
+            return;
+        }
+        let mut scratch = std::mem::take(&mut self.planar_scratch);
+        scratch.resize(frames * 2, 0.0);
+        self.render(&mut scratch);
+        for frame in 0..frames {
+            left[frame] = scratch[frame * 2];
+            right[frame] = scratch[frame * 2 + 1];
+        }
+        self.planar_scratch = scratch;
+    }
+
     fn render_span(&mut self, output: &mut [f32], send_at: usize) {
         let frames = output.len() / 2;
         let sample_rate = self.sample_rate;
@@ -783,65 +939,33 @@ impl Synth {
 
     fn locate_preset(&self, channel: usize) -> Option<(usize, usize)> {
         let state = &self.channels[channel];
-        let search = |font_index: usize| {
+        let program = u16::from(state.program);
+        let search = |font_index: usize, bank: u16, prog: u16| {
             self.fonts
                 .get(font_index)
                 .and_then(Option::as_ref)
-                .and_then(|font| font.find_preset(state.bank, u16::from(state.program)))
+                .and_then(|font| font.find_preset(bank, prog))
                 .map(|preset| (font_index, preset))
         };
+        // rustysynth-compatible GM fallback: a missing drum bank (>= 128)
+        // falls back to the GM kit at (128, 0); a missing melodic bank falls
+        // back to bank 0 with the requested program. Exact matches win across
+        // all fonts before any fallback is tried, preserving "later fonts win".
+        let fallback = if state.bank >= 128 {
+            (128_u16, 0_u16)
+        } else {
+            (0_u16, program)
+        };
+        let candidates = [(state.bank, program), fallback];
         if let Some(font) = state.font {
-            return search(usize::from(font));
+            let font = usize::from(font);
+            return candidates
+                .into_iter()
+                .find_map(|(bank, prog)| search(font, bank, prog));
         }
-        (0..self.fonts.len()).rev().find_map(search)
-    }
-
-    fn collect_starts(
-        &self,
-        font_index: usize,
-        preset_index: usize,
-        key: u8,
-        velocity: u8,
-    ) -> Vec<([f32; gen::GEN_COUNT], ModList, u16)> {
-        let Some(font) = self.fonts.get(font_index).and_then(Option::as_ref) else {
-            return Vec::new();
-        };
-        let Some(preset) = font.preset(preset_index) else {
-            return Vec::new();
-        };
-        let mut starts = Vec::new();
-        for zone in &preset.zones {
-            if !contains(zone.key_lo, zone.key_hi, key)
-                || !contains(zone.vel_lo, zone.vel_hi, velocity)
-            {
-                continue;
-            }
-            let Some(instrument) = font.instrument(usize::from(zone.instrument)) else {
-                continue;
-            };
-            for inst_zone in &instrument.zones {
-                if !contains(inst_zone.key_lo, inst_zone.key_hi, key)
-                    || !contains(inst_zone.vel_lo, inst_zone.vel_hi, velocity)
-                {
-                    continue;
-                }
-                let mut nominal = gen::defaults();
-                for &(op, amount) in &inst_zone.gens {
-                    gen::apply_absolute(&mut nominal, op, amount);
-                }
-                nominal[SAMPLE_ID] = f32::from(inst_zone.sample_id);
-                for &(op, amount) in &zone.gens {
-                    gen::apply_preset(&mut nominal, op, amount);
-                }
-                let mut mods = ModList::defaults();
-                for modulator in inst_zone.mods.iter().chain(zone.mods.iter()) {
-                    mods.insert(*modulator);
-                }
-                let exclusive = nominal[gen::EXCLUSIVE_CLASS].max(0.0) as u16;
-                starts.push((nominal, mods, exclusive));
-            }
-        }
-        starts
+        candidates
+            .into_iter()
+            .find_map(|(bank, prog)| (0..self.fonts.len()).rev().find_map(|i| search(i, bank, prog)))
     }
 
     fn note_off_at(&mut self, channel: usize, key: u8) {
@@ -891,7 +1015,7 @@ impl Synth {
         }
     }
 
-    fn all_notes_off(&mut self, channel: usize) {
+    fn release_channel_notes(&mut self, channel: usize) {
         let sustain = self.channels[channel].cc[64] >= 64;
         for voice in &mut self.voices {
             if voice.is_active() && voice.channel == channel as u8 && !voice.note_released {
@@ -913,7 +1037,7 @@ impl Synth {
         }
     }
 
-    fn reset_controllers(&mut self, channel: usize) {
+    fn reset_channel_controllers(&mut self, channel: usize) {
         self.release_sustain(channel);
         let program = self.channels[channel].program;
         let bank = self.channels[channel].bank;
@@ -1011,6 +1135,58 @@ fn recompute_bank(channel: &mut Channel, style: BankSelect) {
 
 fn contains(lo: u8, hi: u8, value: u8) -> bool {
     value >= lo && value <= hi
+}
+
+/// Collect the voice starts for one note into `out`.
+///
+/// A free function taking the font stack and a caller-owned output vector so
+/// [`Synth::note_on`] can reuse one scratch buffer and stay allocation-free
+/// on the audio thread.
+fn collect_starts(
+    fonts: &[Option<Arc<SoundFont>>],
+    font_index: usize,
+    preset_index: usize,
+    key: u8,
+    velocity: u8,
+    out: &mut Vec<NoteStart>,
+) {
+    let Some(font) = fonts.get(font_index).and_then(Option::as_ref) else {
+        return;
+    };
+    let Some(preset) = font.preset(preset_index) else {
+        return;
+    };
+    for zone in &preset.zones {
+        if !contains(zone.key_lo, zone.key_hi, key)
+            || !contains(zone.vel_lo, zone.vel_hi, velocity)
+        {
+            continue;
+        }
+        let Some(instrument) = font.instrument(usize::from(zone.instrument)) else {
+            continue;
+        };
+        for inst_zone in &instrument.zones {
+            if !contains(inst_zone.key_lo, inst_zone.key_hi, key)
+                || !contains(inst_zone.vel_lo, inst_zone.vel_hi, velocity)
+            {
+                continue;
+            }
+            let mut nominal = gen::defaults();
+            for &(op, amount) in &inst_zone.gens {
+                gen::apply_absolute(&mut nominal, op, amount);
+            }
+            nominal[SAMPLE_ID] = f32::from(inst_zone.sample_id);
+            for &(op, amount) in &zone.gens {
+                gen::apply_preset(&mut nominal, op, amount);
+            }
+            let mut mods = ModList::defaults();
+            for modulator in inst_zone.mods.iter().chain(zone.mods.iter()) {
+                mods.insert(*modulator);
+            }
+            let exclusive = nominal[gen::EXCLUSIVE_CLASS].max(0.0) as u16;
+            out.push((nominal, mods, exclusive));
+        }
+    }
 }
 
 fn find_slot(voices: &[Voice]) -> usize {

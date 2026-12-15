@@ -25,7 +25,19 @@
 //!
 //! [`Synth`] is single-threaded. Do not call it from a real-time audio callback
 //! and a MIDI thread at the same time without external synchronization.
-//! [`Synth::note_on`] does not allocate.
+//! [`Synth::note_on`] and [`Synth::render`] do not allocate once the render
+//! buffers have reached their steady size, and [`Synth::render_planar`]
+//! produces the non-interleaved `(&mut [f32], &mut [f32])` buffers hosts such
+//! as rSynth render per bus.
+//!
+//! # Sharing one SoundFont across many synths
+//!
+//! Parse a font once with [`parse_soundfont`](crate::SoundFont) (or
+//! [`Synth::load_soundfont`] on a scratch synth), wrap it in an `Arc`, and
+//! attach it to every instance with [`Synth::attach_soundfont`]. All synths
+//! then share one decoded copy of the sample data; each keeps its own voice,
+//! channel, and effect state. See `docs/RSYNTH_INTEGRATION.md` for the
+//! rSynth 17-instance layout this supports.
 
 #![forbid(unsafe_code)]
 
@@ -46,7 +58,7 @@ mod wav_fixtures;
 
 pub use error::Error;
 pub use midi::{midi_note_spans, MidiNote};
-pub use sf2::{PresetRef, SoundFont};
+pub use sf2::{encode_font, parse_soundfont, FontRecipe, PresetRef, SoundFont, ZoneMatch};
 pub use synth::{BankSelect, ChorusParams, FilterMode, ReverbModel, ReverbParams, Settings, Synth};
 pub use voice::Interpolation;
 
