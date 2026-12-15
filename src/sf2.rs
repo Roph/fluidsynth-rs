@@ -8,6 +8,34 @@ use crate::error::Error;
 use crate::gen::{self, INSTRUMENT, KEY_RANGE, SAMPLE_ID, VEL_RANGE};
 use crate::modulator::Modulator;
 
+/// One preset-zone/instrument-zone pair matching a `(bank, program, key,
+/// velocity)` query from [`SoundFont::find_matching_zones`].
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ZoneMatch {
+    /// Key range where the preset zone and the instrument zone overlap.
+    pub key_range: (u8, u8),
+    /// Velocity range where both zones overlap.
+    pub velocity_range: (u8, u8),
+    /// Index of the linked instrument inside the SoundFont.
+    pub instrument: u16,
+    /// SoundFont sample this zone triggers.
+    pub sample_id: u16,
+    /// Combined initial attenuation (generator 48) of preset zone and
+    /// instrument zone, in dB. Negative values attenuate the zone.
+    pub initial_attenuation_db: f32,
+}
+
+fn in_key_vel_range(lo: u8, hi: u8, value: u8) -> bool {
+    value >= lo && value <= hi
+}
+
+fn generator_value(gens: &[(u8, f32)], op: usize) -> f32 {
+    gens.iter()
+        .find(|&&(candidate, _)| candidate as usize == op)
+        .map(|&(_, value)| value)
+        .unwrap_or(0.0)
+}
+
 /// One preset a caller can display or select.
 #[derive(Clone, Copy, Debug)]
 pub struct PresetRef<'a> {
@@ -95,6 +123,125 @@ impl SoundFont {
             bank: preset.bank,
             program: preset.program,
         })
+    }
+
+    /// Number of instruments in the bank (for explorer pagination).
+    pub fn instrument_count(&self) -> usize {
+        self.instruments.len()
+    }
+
+    /// Name of the `(bank, program)` preset, trimmed as parsed.
+    pub fn preset_name(&self, bank: u16, program: u16) -> Option<&str> {
+        self.find_preset(bank, program)
+            .map(|index| self.presets[index].name.trim())
+    }
+
+    /// Preset name with a bank-0 fallback: when `(bank, program)` is not in
+    /// the bank, `(0, program)` is tried before giving up. This mirrors the
+    /// lookup rSynth's `lookup_preset_name` performs for channels whose
+    /// bank select did not resolve.
+    pub fn preset_name_with_fallback(&self, bank: u16, program: u16) -> Option<&str> {
+        self.preset_name(bank, program).or_else(|| {
+            if bank != 0 {
+                self.preset_name(0, program)
+            } else {
+                None
+            }
+        })
+    }
+
+    /// Active MIDI key ranges of a preset, for drawing the sample-range strip
+    /// above a virtual keyboard.
+    ///
+    /// Each preset zone contributes its key range intersected with the key
+    /// ranges of its linked instrument's zones; the result is sorted and
+    /// overlapping or adjacent ranges are merged. Returns `None` when the
+    /// preset is not loaded, and an empty list when it has no playable zones.
+    pub fn preset_key_zones(&self, bank: u16, program: u16) -> Option<Vec<(u8, u8)>> {
+        let index = self.find_preset(bank, program)?;
+        let preset = &self.presets[index];
+        let mut ranges: Vec<(u8, u8)> = Vec::new();
+        for zone in &preset.zones {
+            let Some(instrument) = self.instruments.get(usize::from(zone.instrument)) else {
+                continue;
+            };
+            for inst_zone in &instrument.zones {
+                let lo = zone.key_lo.max(inst_zone.key_lo);
+                let hi = zone.key_hi.min(inst_zone.key_hi);
+                if lo <= hi {
+                    ranges.push((lo, hi));
+                }
+            }
+        }
+        if ranges.is_empty() {
+            return Some(Vec::new());
+        }
+        ranges.sort_unstable();
+        let mut merged: Vec<(u8, u8)> = Vec::with_capacity(ranges.len());
+        for (lo, hi) in ranges {
+            match merged.last_mut() {
+                Some(last) if lo <= last.1.saturating_add(1) => last.1 = last.1.max(hi),
+                _ => merged.push((lo, hi)),
+            }
+        }
+        Some(merged)
+    }
+
+    /// Every preset-zone/instrument-zone pair that would sound for
+    /// `(bank, program, key, velocity)`, with the merged key and velocity
+    /// ranges and the combined initial attenuation (generator 48) of both
+    /// zone levels in dB.
+    ///
+    /// This is the query rSynth uses for zone-aware velocity protection
+    /// (`compute_zone_safe_velocity`) and for `inspect_sf2_note_zones` style
+    /// debug logging.
+    pub fn find_matching_zones(
+        &self,
+        bank: u16,
+        program: u16,
+        key: u8,
+        velocity: u8,
+    ) -> Vec<ZoneMatch> {
+        let mut out = Vec::new();
+        let Some(index) = self.find_preset(bank, program) else {
+            return out;
+        };
+        let preset = &self.presets[index];
+        for preset_zone in &preset.zones {
+            if !in_key_vel_range(preset_zone.key_lo, preset_zone.key_hi, key)
+                || !in_key_vel_range(preset_zone.vel_lo, preset_zone.vel_hi, velocity)
+            {
+                continue;
+            }
+            let Some(instrument) = self.instruments.get(usize::from(preset_zone.instrument))
+            else {
+                continue;
+            };
+            let preset_attenuation = generator_value(&preset_zone.gens, gen::ATTENUATION);
+            for inst_zone in &instrument.zones {
+                if !in_key_vel_range(inst_zone.key_lo, inst_zone.key_hi, key)
+                    || !in_key_vel_range(inst_zone.vel_lo, inst_zone.vel_hi, velocity)
+                {
+                    continue;
+                }
+                out.push(ZoneMatch {
+                    key_range: (
+                        preset_zone.key_lo.max(inst_zone.key_lo),
+                        preset_zone.key_hi.min(inst_zone.key_hi),
+                    ),
+                    velocity_range: (
+                        preset_zone.vel_lo.max(inst_zone.vel_lo),
+                        preset_zone.vel_hi.min(inst_zone.vel_hi),
+                    ),
+                    instrument: preset_zone.instrument,
+                    sample_id: inst_zone.sample_id,
+                    initial_attenuation_db: (preset_attenuation
+                        + generator_value(&inst_zone.gens, gen::ATTENUATION))
+                        / 100.0,
+                });
+            }
+        }
+        out
     }
 
     pub(crate) fn sample_at(&self, index: isize) -> f32 {
@@ -608,9 +755,46 @@ fn read_inam(info: &[u8]) -> Option<String> {
     find_chunk(info, b"INAM").ok().flatten().map(cstr)
 }
 
+/// Return the length of the well-formed Ogg bitstream inside `data`, cut at
+/// the end of the page carrying the EOS (end-of-stream) flag.
+///
+/// SF3 sample-header offsets are not always exact — GeneralUser-GS writes
+/// `end` one byte past the true stream end — and lewton fails on trailing
+/// garbage after the EOS page instead of stopping cleanly. Callers slice
+/// generously by the header offsets and trim here. Returns 0 when `data`
+/// does not start with a parseable page.
+fn ogg_stream_end(data: &[u8]) -> usize {
+    let mut pos = 0usize;
+    let mut end = 0usize;
+    while pos + 27 <= data.len() {
+        if &data[pos..pos + 4] != b"OggS" {
+            break;
+        }
+        let segcount = usize::from(data[pos + 26]);
+        if pos + 27 + segcount > data.len() {
+            break;
+        }
+        let body: usize = data[pos + 27..pos + 27 + segcount]
+            .iter()
+            .map(|&b| usize::from(b))
+            .sum();
+        let page_end = pos + 27 + segcount + body;
+        if page_end > data.len() {
+            break; // truncated final page: keep what is complete
+        }
+        let eos = data[pos + 5] & 0x04 != 0;
+        end = page_end;
+        pos = page_end;
+        if eos {
+            break;
+        }
+    }
+    end
+}
+
 fn decode_sf3_samples(ogg: &[u8], headers: &mut [SampleHeader]) -> Result<Vec<f32>, Error> {
     let mut pcm = Vec::new();
-    for header in headers.iter_mut() {
+    for (index, header) in headers.iter_mut().enumerate() {
         if header.sample_rate == 0 || header.sample_type & 0x8000 != 0 || header.end < header.start
         {
             header.start = pcm.len() as u32;
@@ -631,7 +815,14 @@ fn decode_sf3_samples(ogg: &[u8], headers: &mut [SampleHeader]) -> Result<Vec<f3
         } else {
             (end + 1).min(ogg.len())
         };
-        let decoded = decode_vorbis_slice(&ogg[start..exclusive])?;
+        let raw = &ogg[start..exclusive];
+        // Trim trailing garbage: header offsets can overshoot the true
+        // stream end, and lewton errors on partial pages after the EOS page.
+        let trimmed = ogg_stream_end(raw);
+        let slice = if trimmed > 0 { &raw[..trimmed] } else { raw };
+        let decoded = decode_vorbis_slice(slice).map_err(|err| {
+            Error::SoundFont(format!("{err} (sample {index}, bytes {start}..{exclusive})"))
+        })?;
         let base = pcm.len() as u32;
         let loop_start = header.loop_start;
         let loop_end = header.loop_end;
@@ -719,7 +910,12 @@ fn u32_at(data: &[u8], offset: usize) -> u32 {
 }
 
 /// Parameters for [`encode_font`].
-pub(crate) struct FontRecipe {
+///
+/// Public so hosts and tests can build small SoundFonts in memory (the
+/// rSynth contract suite uses this to exercise bank select, percussion
+/// banks, and key zones without shipping large fixture fonts).
+#[derive(Clone, Debug)]
+pub struct FontRecipe {
     pub name: &'static str,
     pub sample_rate: u32,
     pub root: u8,
@@ -744,7 +940,7 @@ pub(crate) struct FontRecipe {
 }
 
 impl FontRecipe {
-    pub(crate) fn sine(seconds: f32, frequency: f32) -> Self {
+    pub fn sine(seconds: f32, frequency: f32) -> Self {
         let sample_rate = 44100;
         let count = ((sample_rate as f32) * seconds).round().max(8.0) as usize;
         let samples = (0..count)
@@ -777,7 +973,7 @@ impl FontRecipe {
         }
     }
 
-    pub(crate) fn builtin_sine() -> Self {
+    pub fn builtin_sine() -> Self {
         let mut recipe = Self::sine(4.0, 441.0);
         recipe.name = "builtin-sine";
         recipe.release_tc = 1200;
@@ -785,7 +981,9 @@ impl FontRecipe {
     }
 }
 
-pub(crate) fn encode_font(recipe: &FontRecipe) -> Vec<u8> {
+/// Encode a [`FontRecipe`] as SoundFont 2 bytes suitable for
+/// [`Synth::load_soundfont`](crate::Synth::load_soundfont).
+pub fn encode_font(recipe: &FontRecipe) -> Vec<u8> {
     let right = recipe.right_samples.clone().unwrap_or_default();
     let mut pcm = Vec::with_capacity((recipe.samples.len() + right.len() + 46) * 2);
     for sample in &recipe.samples {

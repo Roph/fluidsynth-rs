@@ -26,3 +26,9 @@ path = "performance/main.rs"
 
 [dependencies]
 lewton = "0.10"
+
+[dev-dependencies]
+# Used only by the rSynth gain-calibration parity test
+# (tests/rsynth_contract.rs) to measure output levels against the engine
+# rSynth uses today. Not linked into the library.
+rustysynth = "1.3"
