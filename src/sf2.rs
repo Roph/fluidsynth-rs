@@ -21,7 +21,8 @@ pub struct ZoneMatch {
     /// SoundFont sample this zone triggers.
     pub sample_id: u16,
     /// Combined initial attenuation (generator 48) of the preset zone
-    /// (including any global preset-zone offsets) and the instrument zone,
+    /// (the global preset-zone value acting only as a default for zones
+    /// that do not set it, matching rustysynth) and the instrument zone,
     /// in decibels. Positive values attenuate. Generator 48 raw units are
     /// 1/10 dB ("centibels" per SF2.01 §8.1.3 #48 — see FluidSynth's
     /// fluid_cb2amp), so this value is raw / 10, matching the render path's
@@ -642,7 +643,13 @@ fn compile_preset_zones(mut zones: Vec<RawZone>, instrument_count: usize) -> Vec
                 vel_lo: zone.vel_lo,
                 vel_hi: zone.vel_hi,
                 instrument,
-                gens: merge_preset_offsets(global.as_ref().map(|g| g.gens.as_slice()), &zone.gens),
+                // The global preset zone's generators act as defaults that a
+                // zone's own generators replace — never sum with (rustysynth's
+                // PresetRegion fold). Summing double-counted every generator
+                // present at both levels (GeneralUser's piano carries a global
+                // mod-env decay and a 3 dB attenuation offset that rustysynth
+                // discards in favor of each layer's explicit values).
+                gens: merge_absolute(global.as_ref().map(|g| g.gens.as_slice()), &zone.gens),
                 mods: merge_mods(global.as_ref().map(|g| g.mods.as_slice()), &zone.mods),
             })
         })
@@ -664,6 +671,9 @@ fn take_global(zones: &mut Vec<RawZone>, preset: bool) -> Option<RawZone> {
     }
 }
 
+/// Fold a global zone's generators in as defaults: `local` replaces them
+/// generator-by-generator (rustysynth's `set_parameter` semantics). Used for
+/// both instrument and preset global zones.
 fn merge_absolute(global: Option<&[(u8, f32)]>, local: &[(u8, f32)]) -> Vec<(u8, f32)> {
     let mut gens = global.unwrap_or(&[]).to_vec();
     for (op, amount) in local {
@@ -671,23 +681,6 @@ fn merge_absolute(global: Option<&[(u8, f32)]>, local: &[(u8, f32)]) -> Vec<(u8,
             slot.1 = *amount;
         } else {
             gens.push((*op, *amount));
-        }
-    }
-    gens
-}
-
-fn merge_preset_offsets(global: Option<&[(u8, f32)]>, local: &[(u8, f32)]) -> Vec<(u8, f32)> {
-    let mut gens = Vec::new();
-    for list in [global.unwrap_or(&[]), local] {
-        for (op, amount) in list {
-            if !gen::preset_adds(*op) {
-                continue;
-            }
-            if let Some(slot) = gens.iter_mut().find(|(id, _)| id == op) {
-                slot.1 += *amount;
-            } else {
-                gens.push((*op, *amount));
-            }
         }
     }
     gens

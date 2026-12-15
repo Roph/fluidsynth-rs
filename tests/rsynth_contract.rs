@@ -1011,10 +1011,12 @@ fn attenuation_reports_deci_bel_units() {
     let font = parse_soundfont(&bytes).unwrap();
 
     // GeneralUser-GS Grand Piano, decoded from the binary:
-    //   global preset zone gen48 = 30; velocity-zone gen48 = 0 (vel 0..49)
-    //   or 80 (vel 120..127); instrument zone (keys 58..60) gen48 = 130.
-    // Combined: 160 raw = 16.0 dB at vel 1; 240 raw = 24.0 dB at vel 127.
-    for (vel, expected_db) in [(1u8, 16.0f32), (127, 24.0)] {
+    //   global preset zone gen48 = 30 — a default, replaced (not summed) by
+    //   the velocity zone's own gen48: 0 (vel 0..49) or 80 (vel 120..127),
+    //   matching rustysynth's PresetRegion fold. The instrument zone
+    //   (keys 58..60) adds gen48 = 130. Combined: 130 raw = 13.0 dB at
+    //   vel 1; 210 raw = 21.0 dB at vel 127.
+    for (vel, expected_db) in [(1u8, 13.0f32), (127, 21.0)] {
         let matches = font.find_matching_zones(0, 0, 60, vel);
         assert!(!matches.is_empty(), "key 60 vel {vel} must match");
         for m in &matches {

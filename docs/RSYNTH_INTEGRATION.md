@@ -230,10 +230,21 @@ Checklist for `rSynth/src/midi_engine.rs` and friends:
   they should agree within a few percent). Linux numbers, 15 December 2026
   (GeneralUser-GS, key 60 vel 100, CC7/CC11 = 127, program 0): rustysynth
   at rSynth's 16.0 headroom boost → RMS 0.848306; fluidsynth-rs at gain
-  1.0 → RMS 0.011816 (ratio 0.0139, equivalent rustysynth boost 0.22).
-  **Matching rSynth's current output level needs `Settings.gain` ≈ 72**
-  (0.848306 / 0.011816 = 71.8). Roph's Windows run passed the calibration
-  sanity band without capturing the table; re-run with
+  1.0 → RMS 0.016691 (ratio 0.0197, equivalent rustysynth boost 0.31).
+  **Matching rSynth's current output level needs `Settings.gain` ≈ 51**
+  (0.848306 / 0.016691 = 50.8). This supersedes the first same-day
+  measurement (gain ≈ 72): the rSynth-parity harness (rSynth's introspection
+  layer compiled against both engines, swept over all 287 GeneralUser
+  presets × 128 keys × 7 velocities) caught a real divergence — the preset
+  global-zone fold *added* the global zone's generators to every zone
+  instead of treating them as defaults each zone's own values replace
+  (rustysynth's `PresetRegion` fold). GeneralUser's piano global zone
+  carries gen48 = 30 plus envelope values every layer restates, so the fork
+  rendered the piano 3 dB quieter with summed envelope times. Preset zones
+  now fold with `merge_absolute`, the instrument-zone path;
+  `attenuation_reports_deci_bel_units` asserts the override-fold values
+  (13.0/21.0 dB). Roph's Windows run passed the calibration sanity band
+  without capturing the table; re-run with
   `cargo test --test rsynth_contract gain_calibration -- --nocapture` to
   record the Windows side.
 - **E2** Document the low-velocity response (vel 1..20) and decide on
