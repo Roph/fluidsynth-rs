@@ -1,3 +1,5 @@
+A minimized fork focusing only on synthesis and raw audio output, with shared sample memory for multiple discrete instances. Intended for use as the [new synth engine behind rSynth](https://github.com/Roph/rSynth/blob/main/src/synth/GOALS.md), due to full SF2 2.01 spec, SF3 and DLS support.
+
 # fluidsynth-rs
 
 A real-time SoundFont 2 synthesizer in Rust. It follows the same pipeline as [FluidSynth](https://www.fluidsynth.org/): load a `.sf2` bank, accept MIDI channel messages, start one voice per matching zone, and render interleaved stereo frames.
