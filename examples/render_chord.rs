@@ -3,10 +3,14 @@
 //! ```text
 //! cargo run --example render_chord
 //! cargo run --example render_chord -- path/to/font.sf2 out.wav
+//! cargo run --example render_chord -- --verbose
 //! ```
 //!
 //! With no SoundFont argument the example uses the built-in sine preset.
 //! With a SoundFont it plays C4, E4, and G4 on program 0, bank 0.
+//! Progress output stays off unless `--verbose` is passed: hosts built with
+//! `windows_subsystem = "windows"` must never see stdout/stderr writes
+//! (GOALS 2.1/6.6, asserted by `tests/windows_target.rs`).
 
 use std::env;
 use std::fs::File;
@@ -16,7 +20,11 @@ use std::path::Path;
 use fluidsynth_rs::{builtin_sine_font, Settings, Synth};
 
 fn main() {
-    let mut args = env::args().skip(1);
+    // GOALS 2.1/6.6: this example models a GUI-subsystem host and must stay
+    // silent on stdout/stderr by default; --verbose opts in.
+    let all: Vec<String> = env::args().skip(1).collect();
+    let verbose = all.iter().any(|arg| arg == "--verbose");
+    let mut args = all.into_iter().filter(|arg| arg != "--verbose");
     let soundfont = args.next();
     let output = args.next().unwrap_or_else(|| "out.wav".to_string());
 
@@ -29,18 +37,22 @@ fn main() {
             let id = synth
                 .load_soundfont_file(path)
                 .unwrap_or_else(|err| panic!("could not load {path}: {err}"));
-            let font = synth.soundfont(id).expect("loaded font");
-            println!(
-                "loaded {path} ({}) with {} presets",
-                font.name(),
-                font.preset_count()
-            );
+            if verbose {
+                let font = synth.soundfont(id).expect("loaded font");
+                println!(
+                    "loaded {path} ({}) with {} presets",
+                    font.name(),
+                    font.preset_count()
+                );
+            }
         }
         None => {
             synth
                 .load_soundfont(&builtin_sine_font())
                 .expect("built-in font");
-            println!("using the built-in sine SoundFont");
+            if verbose {
+                println!("using the built-in sine SoundFont");
+            }
         }
     }
 
@@ -60,11 +72,13 @@ fn main() {
         .map(|sample| sample.abs())
         .fold(0.0f32, f32::max);
     write_wav(Path::new(&output), &audio, synth.sample_rate() as u32).expect("write wav");
-    println!(
-        "wrote {output} ({:.1}s, peak {peak:.3}, {} voices still active)",
-        audio.len() as f32 / 2.0 / synth.sample_rate(),
-        synth.active_voices()
-    );
+    if verbose {
+        println!(
+            "wrote {output} ({:.1}s, peak {peak:.3}, {} voices still active)",
+            audio.len() as f32 / 2.0 / synth.sample_rate(),
+            synth.active_voices()
+        );
+    }
 }
 
 fn write_wav(path: &Path, interleaved: &[f32], sample_rate: u32) -> io::Result<()> {

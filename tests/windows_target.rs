@@ -323,8 +323,12 @@ fn seventeen_shared_synths_render_on_windows() {
             let mut right = vec![0.0; 64];
             let mut energy = 0.0f32;
             for block in 0..150 {
+                // 17 buses map onto the 16 channels each Synth owns (rSynth's
+                // 17th instance is the SF2 Explorer audition synth); bus 16
+                // is not a valid MIDI channel.
+                let channel = bus % 16;
                 if block % 40 == 0 {
-                    synth.note_on(bus, 60 + (block % 12) as u8, 100).unwrap();
+                    synth.note_on(channel, 60 + (block % 12) as u8, 100).unwrap();
                 }
                 synth.render_planar(&mut left, &mut right);
                 assert!(!left.iter().any(|s| s.is_nan()), "NaN on bus {bus}");
@@ -358,7 +362,13 @@ fn core_midi_contract_holds_on_windows() {
     synth.process_midi_message(0, 0xB0, 7, 30).unwrap();
     synth.process_midi_message(0, 0xC0, 3, 0).unwrap();
     synth.reset_controllers();
-    // Program selection survives the reset; a note still starts.
+    // The built-in font holds only program 0, so the selected program 3 has
+    // no preset: a zero start count proves the program change survived the
+    // reset -- a reset that zeroed the program would start the (0, 0) sine
+    // voice instead.
+    assert_eq!(synth.note_on(0, 60, 100).unwrap(), 0);
+    // Back on program 0 the note starts and renders.
+    synth.program_change(0, 0).unwrap();
     assert!(synth.note_on(0, 60, 100).unwrap() >= 1);
 
     let mut left = vec![0.0; 4410];
