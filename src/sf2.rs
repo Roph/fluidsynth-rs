@@ -20,8 +20,12 @@ pub struct ZoneMatch {
     pub instrument: u16,
     /// SoundFont sample this zone triggers.
     pub sample_id: u16,
-    /// Combined initial attenuation (generator 48) of preset zone and
-    /// instrument zone, in dB. Negative values attenuate the zone.
+    /// Combined initial attenuation (generator 48) of the preset zone
+    /// (including any global preset-zone offsets) and the instrument zone,
+    /// in decibels. Positive values attenuate. Generator 48 raw units are
+    /// 1/10 dB ("centibels" per SF2.01 §8.1.3 #48 — see FluidSynth's
+    /// fluid_cb2amp), so this value is raw / 10, matching the render path's
+    /// cb_to_amp convention.
     pub initial_attenuation_db: f32,
 }
 
@@ -237,7 +241,7 @@ impl SoundFont {
                     sample_id: inst_zone.sample_id,
                     initial_attenuation_db: (preset_attenuation
                         + generator_value(&inst_zone.gens, gen::ATTENUATION))
-                        / 100.0,
+                        / 10.0,
                 });
             }
         }

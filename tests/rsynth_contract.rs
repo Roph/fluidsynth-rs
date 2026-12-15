@@ -999,6 +999,35 @@ fn preset_catalog_and_key_zones_match_the_bank() {
 }
 
 #[test]
+fn attenuation_reports_deci_bel_units() {
+    // SF2.01 §8.1.3 #48: generator 48 raw units are 1/10 dB (FluidSynth's
+    // fluid_cb2amp: "an attenuation in 'centibels' (1/10 dB)"). The render
+    // path converts with cb_to_amp = 10^(-cb/200); find_matching_zones must
+    // report the same convention in dB (raw / 10), not raw / 100.
+    let Some(bytes) = real_font("sf2") else {
+        eprintln!("skip: no SF2 bank for attenuation-unit tests (set RSYNTH_SF2)");
+        return;
+    };
+    let font = parse_soundfont(&bytes).unwrap();
+
+    // GeneralUser-GS Grand Piano, decoded from the binary:
+    //   global preset zone gen48 = 30; velocity-zone gen48 = 0 (vel 0..49)
+    //   or 80 (vel 120..127); instrument zone (keys 58..60) gen48 = 130.
+    // Combined: 160 raw = 16.0 dB at vel 1; 240 raw = 24.0 dB at vel 127.
+    for (vel, expected_db) in [(1u8, 16.0f32), (127, 24.0)] {
+        let matches = font.find_matching_zones(0, 0, 60, vel);
+        assert!(!matches.is_empty(), "key 60 vel {vel} must match");
+        for m in &matches {
+            assert!(
+                (m.initial_attenuation_db - expected_db).abs() < 0.05,
+                "vel {vel}: attenuation must be raw/10 deci-bels ({expected_db}), got {}",
+                m.initial_attenuation_db
+            );
+        }
+    }
+}
+
+#[test]
 fn missing_presets_fall_back_to_gm_like_rustysynth() {
     // GOALS 6.4 / rustysynth parity: when a requested bank/program is not in
     // the font, rustysynth falls back to the GM set (bank 0 for melodies, the
