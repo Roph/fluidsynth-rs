@@ -170,6 +170,22 @@ Windows thread pool, and the core MIDI contract holds. `windows/RUN_ON_WINDOWS.m
 has the exact commands; `windows/check_imports.ps1` re-checks the final
 rSynth.exe without needing `dumpbin`.
 
+**Windows validation results (Roph's run, 15 December 2026, at `e9177e5`):**
+`rsynth_contract` passed 31/31 on `x86_64-pc-windows-msvc`, including the
+gain-calibration sanity band and the zero-DLL PE import check — the engine
+contract holds on the real target. The `--lib` suite is 35/38 with only the
+three documented `vendor/fluidsynth` asset gaps (Risk 4 below). The first
+`windows_target` run was 4/7; all three failures were in this branch's
+test/example layer, not the engine: bus 16 is not a valid MIDI channel (the
+fleet maps 17 buses onto the 16 channels each Synth owns), program 3 has no
+preset in the built-in one-preset font (so the reset-persistence assertion
+was inverted), and the example printed progress where GOALS 2.1/6.6 require
+silence. Fixed in the same commit as this note: `bus % 16` channel mapping,
+the inverted assertion replaced by a zero-start proof plus program restore,
+and `render_chord` silent by default (`--verbose` opts in). Roph's tree
+predates `6d92441` (the gen48 attenuation-unit fix); his re-run picks that
+up plus the 32nd contract test.
+
 ## 5. Phase D — rSynth integration (on Windows, by Shea/Roph)
 
 Checklist for `rSynth/src/midi_engine.rs` and friends:
@@ -211,7 +227,26 @@ Checklist for `rSynth/src/midi_engine.rs` and friends:
 
 - **E1** Fill the gain calibration number into the migration doc from the
   `gain_calibration_vs_rustysynth` table (both Linux and Roph's Windows run;
-  they should agree within a few percent).
+  they should agree within a few percent). Linux numbers, 15 December 2026
+  (GeneralUser-GS, key 60 vel 100, CC7/CC11 = 127, program 0): rustysynth
+  at rSynth's 16.0 headroom boost → RMS 0.848306; fluidsynth-rs at gain
+  1.0 → RMS 0.016691 (ratio 0.0197, equivalent rustysynth boost 0.31).
+  **Matching rSynth's current output level needs `Settings.gain` ≈ 51**
+  (0.848306 / 0.016691 = 50.8). This supersedes the first same-day
+  measurement (gain ≈ 72): the rSynth-parity harness (rSynth's introspection
+  layer compiled against both engines, swept over all 287 GeneralUser
+  presets × 128 keys × 7 velocities) caught a real divergence — the preset
+  global-zone fold *added* the global zone's generators to every zone
+  instead of treating them as defaults each zone's own values replace
+  (rustysynth's `PresetRegion` fold). GeneralUser's piano global zone
+  carries gen48 = 30 plus envelope values every layer restates, so the fork
+  rendered the piano 3 dB quieter with summed envelope times. Preset zones
+  now fold with `merge_absolute`, the instrument-zone path;
+  `attenuation_reports_deci_bel_units` asserts the override-fold values
+  (13.0/21.0 dB). Roph's Windows run passed the calibration sanity band
+  without capturing the table; re-run with
+  `cargo test --test rsynth_contract gain_calibration -- --nocapture` to
+  record the Windows side.
 - **E2** Document the low-velocity response (vel 1..20) and decide on
   `compute_zone_safe_velocity`.
 - **E3** Parse instrument names (`inst` RIFF records) if the SF2 Explorer
