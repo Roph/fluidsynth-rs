@@ -223,16 +223,22 @@ fn real_font(kind: &str) -> Option<Vec<u8>> {
 }
 
 /// A shared font for the multi-instance tests: the real GeneralUser bank
-/// when available, the tiny builtin sine font otherwise.
-fn shared_font_for_instances() -> (Arc<SoundFont>, &'static str) {
+/// when available, the tiny builtin sine font otherwise. The bool reports
+/// whether the font ships the GM drum kit at (128, 0): GeneralUser does,
+/// the builtin sine font (single preset at (0, 0)) does not -- channel 9
+/// then starts zero voices and renders exact silence, which is the engine
+/// contract (see key_range_and_drum_channel_select_presets), not a bug.
+fn shared_font_for_instances() -> (Arc<SoundFont>, &'static str, bool) {
     match real_font("sf2") {
         Some(bytes) => (
             Arc::new(parse_soundfont(&bytes).expect("GeneralUser-GS.sf2 parses")),
             "GeneralUser-GS.sf2",
+            true,
         ),
         None => (
             Arc::new(parse_soundfont(&builtin_sine_font()).expect("builtin font parses")),
             "builtin sine",
+            false,
         ),
     }
 }
@@ -304,7 +310,7 @@ fn soundfont_is_send_sync_for_arc_sharing() {
 
 #[test]
 fn seventeen_synths_share_one_font_without_copying_pcm() {
-    let (font, source) = shared_font_for_instances();
+    let (font, source, _drum_kit) = shared_font_for_instances();
 
     // Build the fleet outside the measurement window: Synth::new allocates
     // voice pools, which is per-instance state rSynth expects, not font PCM.
@@ -400,7 +406,7 @@ fn shared_font_beats_independent_copies_on_memory() {
 
 #[test]
 fn seventeen_synths_render_concurrently() {
-    let (font, _source) = shared_font_for_instances();
+    let (font, _source, drum_kit) = shared_font_for_instances();
     let mut handles = Vec::new();
     for bus in 0..17u8 {
         let font = Arc::clone(&font);
@@ -410,12 +416,13 @@ fn seventeen_synths_render_concurrently() {
             let mut left = vec![0.0; 64];
             let mut right = vec![0.0; 64];
             let mut energy = 0.0f32;
+            let mut started = 0usize;
             for block in 0..200 {
                 // 17 buses map onto the 16 channels each Synth owns (rSynth's
                 // 17th instance is the SF2 Explorer audition synth).
                 let channel = bus % 16;
                 if block % 50 == 0 {
-                    synth.note_on(channel, 60 + (block % 12), 100).unwrap();
+                    started += synth.note_on(channel, 60 + (block % 12), 100).unwrap();
                 }
                 if block % 50 == 25 {
                     synth.note_off(channel, 60 + (block % 12)).unwrap();
@@ -424,15 +431,26 @@ fn seventeen_synths_render_concurrently() {
                 assert!(!has_nan(&left) && !has_nan(&right), "NaN on bus {bus}");
                 energy += rms(&left);
             }
-            energy
+            (energy, started)
         }));
     }
-    let energies: Vec<f32> = handles.into_iter().map(|h| h.join().expect("thread")).collect();
-    for (bus, energy) in energies.iter().enumerate() {
-        assert!(
-            *energy > 0.0,
-            "bus {bus} rendered silence across 200 blocks"
-        );
+    let results: Vec<(f32, usize)> =
+        handles.into_iter().map(|h| h.join().expect("thread")).collect();
+    for (bus, &(energy, started)) in results.iter().enumerate() {
+        if bus == 9 && !drum_kit {
+            // Channel 9 is the GM drum channel (bank 128). A font without a
+            // drum kit starts zero voices there and renders exact silence --
+            // the engine contract, not a bug; the bus still renders every
+            // block without NaN or panic.
+            assert_eq!(started, 0, "bus 9 started voices without a drum kit");
+            assert_eq!(energy, 0.0, "bus 9 rendered sound without a drum kit");
+        } else {
+            assert!(started > 0, "bus {bus} started no voices");
+            assert!(
+                energy > 0.0,
+                "bus {bus} rendered silence across 200 blocks"
+            );
+        }
     }
 }
 
