@@ -322,26 +322,41 @@ fn seventeen_shared_synths_render_on_windows() {
             let mut left = vec![0.0; 64];
             let mut right = vec![0.0; 64];
             let mut energy = 0.0f32;
+            let mut started = 0usize;
             for block in 0..150 {
                 // 17 buses map onto the 16 channels each Synth owns (rSynth's
                 // 17th instance is the SF2 Explorer audition synth); bus 16
                 // is not a valid MIDI channel.
                 let channel = bus % 16;
                 if block % 40 == 0 {
-                    synth.note_on(channel, 60 + (block % 12) as u8, 100).unwrap();
+                    started += synth.note_on(channel, 60 + (block % 12) as u8, 100).unwrap();
                 }
                 synth.render_planar(&mut left, &mut right);
                 assert!(!left.iter().any(|s| s.is_nan()), "NaN on bus {bus}");
                 energy += rms(&left);
             }
-            energy
+            (energy, started)
         }));
     }
-    let energies: Vec<f32> = handles.into_iter().map(|h| h.join().expect("thread")).collect();
-    for (bus, energy) in energies.iter().enumerate() {
-        assert!(*energy > 0.0, "bus {bus} rendered silence");
+    let results: Vec<(f32, usize)> =
+        handles.into_iter().map(|h| h.join().expect("thread")).collect();
+    for (bus, &(energy, started)) in results.iter().enumerate() {
+        if bus == 9 {
+            // Channel 9 is the GM drum channel (bank 128). The builtin sine
+            // font ships only the (0, 0) preset, so the GM fallback finds no
+            // kit and the bus starts zero voices: exact silence is the engine
+            // contract (pinned by key_range_and_drum_channel_select_presets),
+            // not a Windows bug. The bus still renders every block.
+            assert_eq!(started, 0, "bus 9 started voices without a drum kit");
+            assert_eq!(energy, 0.0, "bus 9 rendered sound without a drum kit");
+        } else {
+            assert!(started > 0, "bus {bus} started no voices");
+            assert!(energy > 0.0, "bus {bus} rendered silence");
+        }
     }
-    assert_eq!(Arc::strong_count(&font), 18);
+    // Each thread's clone is dropped when the thread exits; after the joins
+    // only this test's own Arc remains -- the fleet leaked no clones.
+    assert_eq!(Arc::strong_count(&font), 1, "font Arc clones leaked");
 }
 
 #[test]
